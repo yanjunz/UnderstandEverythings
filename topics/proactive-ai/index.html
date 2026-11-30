@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="从两场会议撞期出发，看主动式 AI 如何感知变化、推断需求、权衡打扰，并在授权范围内行动。">
+  <title>主动式 AI 原理 · 理解万物</title>
+  <link rel="stylesheet" href="../../assets/flow-motion.css">
+  <link rel="stylesheet" href="assets/topic.css">
+  <link rel="stylesheet" href="../../assets/architecture.css">
+  <link rel="stylesheet" href="assets/demo.css">
+  <script defer src="../../assets/perspectives.js"></script>
+  <script defer src="../../assets/flow-motion.js"></script>
+  <script defer src="assets/demo.js"></script>
+  <script defer src="../../assets/pageviews.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+  <header class="site-header">
+    <div class="frame header-inner">
+      <a class="brand" href="../../"><span aria-hidden="true">理</span>理解万物</a>
+      <nav aria-label="页内导航">
+        <a href="#demo">决策演示</a>
+        <a href="#architect">架构师速览</a>
+        <a href="#questions">常见问题</a>
+        <a href="#references">参考资料</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="frame hero" aria-labelledby="page-title">
+      <div class="hero-copy">
+        <h1 id="page-title">主动式 AI</h1>
+        <p class="hero-lead">评审突然改到两点，撞上了你组织的设计讨论。你还没开口，日历助手已经发现冲突。它该提醒你，还是直接把讨论挪到三点？</p>
+        <div class="hero-actions">
+          <a class="primary-link" href="#demo">试一次日程冲突</a>
+          <a href="#architect">看决策架构</a>
+        </div>
+      </div>
+      <figure class="calendar" aria-labelledby="calendar-title">
+        <figcaption><strong id="calendar-title">周二的日程</strong><span>评审改期后</span></figcaption>
+        <div class="calendar-grid">
+          <span class="clock t1400">14:00</span>
+          <div class="slot review"><small>刚刚改期</small><strong>项目评审</strong></div>
+          <div class="slot discussion"><small>我组织的会议</small><strong>设计讨论</strong></div>
+          <span class="clock t1430">14:30</span><span class="calendar-gap">其余安排略</span>
+          <span class="clock t1500">15:00</span>
+          <div class="slot candidate"><small>候选时段 · 30 分钟</small><strong>参与者均有空</strong></div>
+        </div>
+        <p class="calendar-note">两场会议都在 14:00–14:30。15:00 是助手找到的空档，设计讨论仍在原时段。</p>
+      </figure>
+    </section>
+
+    <section id="demo" class="band" aria-labelledby="demo-title">
+      <div class="frame">
+        <h2 id="demo-title">这次变化，需要助手做什么？</h2>
+        <p class="section-intro">切换日程条件，跟着同一次评审改期，看助手何时发出建议、何时真正修改日历。以下均为固定模拟数据。</p>
+        <div id="proactive-demo" hidden></div>
+        <noscript>
+          <p>评审改到 14:00 后，助手读取最新日程。两场错开就安静结束。确实撞期，但离开会还有一天、你正在专注时，先记下稍后复查。现在适合联系你时，它私下询问能否把设计讨论移到 15:00。你同意才改期并通知参会人，选「不改期，只提醒我」就保留原安排并保存私人提醒。若冲突项是已授权移动的个人专注时段，可以直接挪动。同一版本再到达，沿用已记录的结果。</p>
+        </noscript>
+      </div>
+    </section>
+
+    <section id="perspectives" class="frame reading-section" aria-labelledby="views-title">
+      <h2 id="views-title">两种讲解视角</h2>
+      <div class="perspective-choices" data-perspective-tabs aria-labelledby="views-title">
+        <a id="beginner-tab" href="#beginner"><strong>初学者</strong><span>它怎么知道我可能需要帮助？</span></a>
+        <a id="architect-tab" href="#architect"><strong>架构师</strong><span>谁负责判断，谁有权执行？</span></a>
+      </div>
+
+      <section id="beginner" class="perspective-panel" aria-labelledby="beginner-title">
+        <h3 id="beginner-title">从“帮我看看日程”到助手先开口</h3>
+        <p>你主动问一句，助手答一句，这是按需响应。主动式 AI 会留意你允许它观察的变化，在你提问前判断是否值得帮忙。这里的难点是选对时机，而且把最终决定留给合适的人。</p>
+        <ol class="lesson-steps">
+          <li><strong>看见变化</strong><p>日历告诉助手“有安排更新了”。助手在你授权的日历里读到最新时间，才发现评审和设计讨论都在两点。比如 Google Calendar 的变更通知本身没有会议正文。<sup><a href="#ref-push" aria-label="参考资料 2">[2]</a></sup></p></li>
+          <li><strong>分清事实和猜测</strong><p>时间重叠是可核对的事实。你更想参加哪个会、愿不愿意让别人改时间，仍是未知的。助手可以查出三点大家都有空，再私下给你一个可接受或拒绝的选项。</p></li>
+          <li><strong>掌握打扰的分寸</strong><p>如果设计讨论本来就在三点，提醒只会多占用一次注意力。真有冲突时，越接近开会、错过的代价越大，提前提醒就越有价值。判断介入时机要兼顾帮助与打扰的成本。<sup><a href="#ref-initiative" aria-label="参考资料 1">[1]</a></sup></p></li>
+          <li><strong>按授权收尾</strong><p>你确认团队讨论改期后，助手才修改排期并通知参会人。选「不改期，只提醒我」，它只保存一条私人提醒。若撞上的是一个 30 分钟的个人专注时段，而你已允许助手在当天移动它，助手就能直接把它从两点挪到三点。</p></li>
+        </ol>
+        <aside class="lesson-note">
+          <h4>这里哪里需要 AI？</h4>
+          <p>比较两个时间段，用普通代码就够了。模型更适合处理含义模糊的线索，例如把“评审前给我留半小时准备”理解成一个候选目标。若“评审”可能指两场不同的会，先向你澄清，再保存偏好。之后由日历和授权规则核验每一次动作。</p>
+        </aside>
+      </section>
+
+      <section id="architect" class="perspective-panel" aria-labelledby="architect-title">
+        <h3 id="architect-title">从变更信号到一次有边界的行动</h3>
+        <p>这是一种事件驱动的参考设计。日历保存真实安排，应用保存授权范围和处理记录。模型可提出候选动作，由策略与执行器决定它能走多远。</p>
+        <figure id="system-architecture" class="arch-overview" aria-labelledby="arch-figure-title">
+          <figcaption id="arch-figure-title">评审改期后的决策路径</figcaption>
+          <ol class="arch-flow" role="list">
+            <li><strong>同步器取证</strong><span>收到变更信号，读取最新时间、参与者和版本。</span></li>
+            <li><strong>生成候选</strong><span>检测两场撞期，结合空闲时段提出 15:00 改期方案。</span></li>
+            <li><strong>策略选择</strong><span>结合打扰成本、影响范围和委托，选择静默、询问或执行。</span></li>
+            <li><strong>执行器核验</strong><span>核对写权限、当前版本和授权，写回日历，记录结果。</span></li>
+          </ol>
+          <p>涉及参会人的改期先交给组织者。同意后，执行器重新检查空档再写入。选择只提醒时，保存私人提醒，保留原排期。</p>
+        </figure>
+        <table class="arch-table">
+          <caption>同一条信号，为什么走向不同结果？</caption>
+          <thead><tr><th scope="col">查到的条件</th><th scope="col">策略选择</th><th scope="col">可观察结果</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">最新日程已经错开</th><td>静默结束</td><td>无提醒，无写入。</td></tr>
+            <tr><th scope="row">确实撞期，此刻打扰代价高</th><td>登记稍后复查</td><td>现在保持安静。专注结束时再读日历，过时的建议随之丢弃。</td></tr>
+            <tr><th scope="row">冲突影响其他参会人</th><td>给组织者发改期建议</td><td>接受才改期并发邀请。选「只提醒我」只写私人提醒。</td></tr>
+            <tr><th scope="row">个人时段可移动且有预授权</th><td>仅移动这段专注时间</td><td>个人日历更新，团队会议保持原时段。</td></tr>
+            <tr><th scope="row">确认时发现日程又变了</th><td>丢弃旧提议，重新评估</td><td>旧确认不能用来写一个新的时间。</td></tr>
+          </tbody>
+        </table>
+        <details class="arch-detail" id="signal">
+          <summary>信号会漏发、重发，如何读到可靠状态？</summary>
+          <p>以 Google Calendar API 为例，推送表示所监视的资源有变化，需要再同步才能知道是哪场会改了。初次全量同步完成后保存游标，后续按游标读取新增、修改和删除，分页读完再推进游标。如果游标失效返回 <code>410</code>，清理该同步副本并重新全量同步。周期性补同步可以弥补遗漏的信号。<a href="#ref-push">推送说明</a> · <a href="#ref-sync">同步说明</a></p>
+          <p>演示用事件 ID 和版本标识一次已同步的变化。重放同一版时沿用已记录的结果，新版本则重新判断。实际系统还要记录动作的目标与发送状态。若写入成功后回执丢失，先核对日历，再决定是否重试。</p>
+        </details>
+        <details class="arch-detail" id="decision">
+          <summary>如何决定现在打扰、稍后提醒，还是让用户确认？</summary>
+          <p>先判断候选能解决什么，再比较立即通知和等待的代价。离开会还有一整天且用户正在专注，可以推迟提醒。只剩五分钟时，等待可能让建议失去用处。需要改动其他人的安排，就把具体对象、旧时间和新时间放在确认里。即使模型很确信用户会同意，也要单独检查委托与写权限。这个分流是本文案例的策略。<a href="#ref-initiative">混合主动权原则</a></p>
+        </details>
+        <details class="arch-detail" id="feedback">
+          <summary>怎样衡量“帮上忙”，又避免越用越吵？</summary>
+          <p>同时观察用户采纳的建议、忽略或撤销的动作，以及系统选择安静时漏过的真实冲突。抽查静默样本，才能估计仅靠点击率看不见的漏报。让用户能暂停提醒、纠正偏好、撤销委托。把一次拒绝和“以后都别这样做”分别记录。<a href="#ref-guidelines">人机交互准则</a></p>
+        </details>
+      </section>
+    </section>
+
+    <section id="questions" class="frame reading-section" aria-labelledby="questions-title">
+      <h2 id="questions-title">常见问题</h2>
+      <dl class="questions">
+        <div><dt>主动式 AI 会一直在后台调用大模型吗？</dt><dd>可以让日历变更或定时检查先唤醒程序，用时间区间筛出冲突。只有确实需要理解自然语言偏好或解释多个候选时才调用模型。触发频率和模型调用频率可以分别控制。</dd></div>
+        <div><dt>它在哪些场景里值得主动？</dt><dd>另一个例子是出发提醒。固定闹钟每天 8:00 响。主动助手则可以在路况变化时重算到达时间，只在有迟到风险时询问要不要早走。两类设计都可以自动触发，后者还要根据新证据判断原计划是否需要改变。</dd></div>
+      </dl>
+    </section>
+    <section id="references" class="frame reading-section" aria-labelledby="references-title">
+      <h2 id="references-title">参考资料</h2>
+      <ol class="references">
+        <li id="ref-initiative"><a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2016/11/chi99horvitz-1.pdf">Eric Horvitz，Principles of Mixed-Initiative User Interfaces</a> · CHI 1999。介入的时机、意图的不确定性与提问的成本。</li>
+        <li id="ref-push"><a href="https://developers.google.com/workspace/calendar/api/guides/push">Google Calendar API · Push notifications</a> · 变更通知的字段、通道生命周期和送达限制。</li>
+        <li id="ref-sync"><a href="https://developers.google.com/workspace/calendar/api/guides/sync">Google Calendar API · Synchronize resources efficiently</a> · 增量同步、分页与游标失效后的恢复。</li>
+        <li id="ref-guidelines"><a href="https://www.microsoft.com/en-us/research/wp-content/uploads/2019/01/AI-Guidelines-poster_PrintQuality.pdf">Amershi 等，Guidelines for Human-AI Interaction</a> · CHI 2019。介入时机、纠正系统行为及用户控制。</li>
+      </ol>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="frame"><a href="../../">返回主题目录</a><p data-pageviews="page">本页浏览量（PV） <span data-pv-value aria-live="polite">—</span></p></div>
+  </footer>
+</body>
+</html>
