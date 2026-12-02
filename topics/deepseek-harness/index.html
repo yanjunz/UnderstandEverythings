@@ -338,6 +338,31 @@ turn/end</code></pre>
       </section>
     </section>
 
+    <section id="mid-turn-steering" class="frame reading-section" aria-labelledby="steering-title">
+      <h2 id="steering-title">Agent 还在回答，怎么加入第二条指令？</h2>
+      <p>假设你先问「北京现在的天气怎么样？」等天气工具运行时，又补一句「也查上海，最后用表格对比」。把第二条消息以 <strong>steering（中途引导）</strong> 方式发送，Agent 就能在同一回合的后续模型请求里同时看到原问题、已有的工具结果和新要求。它可以继续查上海，再结合两地结果回答。</p>
+      <figure class="arch-overview" aria-labelledby="steering-flow">
+        <figcaption id="steering-flow">一次 Agent 回合可以包含多次模型请求</figcaption>
+        <ol class="arch-flow" role="list">
+          <li><strong>用第一条发起请求</strong><span>模型要求查北京，Agent 执行查询。</span></li>
+          <li><strong>接收第二条指令</strong><span>Agent 把「也查上海」放进下一步的队列。</span></li>
+          <li><strong>组装下一次请求</strong><span>模型看到两条用户消息和北京结果，可以继续查询上海。</span></li>
+        </ol>
+      </figure>
+      <p>在 dsh 的 <code>841f76d3</code> 版本中，<code>agent.steer(message)</code> 投递到 <code>next-step</code>。循环在下一步开始前取出消息，写入 <code>user/message</code>，再由 <code>deriveMessages()</code> 组装历史。即使上一步只输出文字，结束前发现待处理的 steering 也可以继续一步。<code>agent.followup(message)</code> 则投递到 <code>next-turn</code>，等本回合结束后再启动。该版本 Web 界面支持用插话操作将排队消息移入当前回合。<sup><a href="#ref-steer-loop" aria-label="来源 9">[9]</a></sup><sup><a href="#ref-steer-web" aria-label="来源 10">[10]</a></sup></p>
+      <p>Codex 的 App Server 用 <code>turn/steer</code> 接收这种输入。它要求提供 <code>threadId</code>、<code>expectedTurnId</code> 和新消息 <code>input</code>。回合编号不匹配时拒绝，避免把迟到的消息接到另一个回合。接收成功后，后续模型请求才消费新消息。<sup><a href="#ref-codex-steer" aria-label="来源 11">[11]</a></sup></p>
+      <details class="arch-detail">
+        <summary>自己实现时，怎样处理流式输出和回合结束？</summary>
+        <ol>
+          <li>每个会话只让一个 Agent 循环更新历史。收到追加指令时，以消息 ID 去重，把它排入对应回合，界面显示「待生效」。</li>
+          <li>在当前模型响应和工具批次结算之后、组装下一次模型请求之前，取出追加指令并按 <code>user</code> 消息写入历史。工具结果与原调用 ID 配对。即使模型没有再请求工具，只要队列还有输入，循环也要继续。</li>
+          <li>用同一把锁或同一个事件循环处理入队和结束检查。回合刚结束时，明确告诉界面这条消息被拒绝，或按产品约定用它开启新回合。显示「已接收」和「已进入模型上下文」两个状态。</li>
+        </ol>
+        <p>普通流式模型请求的输入在发出时就已确定。如果产品要求立即重写正在显示的回答，可以取消旧请求，标记旧文本为中断，并用已提交的历史和第二条输入重新请求。用请求 ID 隔离迟到的旧增量，已完成的有副作用工具结果要保留，避免重做。</p>
+      </details>
+      <p><a href="../pi-agent/#mid-turn-steering">查看 Pi Agent 的调用方式 →</a></p>
+    </section>
+
     <section id="references" class="frame reading-section" aria-labelledby="references-title">
       <h2 id="references-title">参考资料</h2>
       <p class="section-intro">本文依据 <time datetime="2026-11-20">2026 年 11 月 20 日</time>查阅的公开技术预览文档，聚焦插件装配、默认 <code>agent-loop</code> 和模型发起型工具调用。</p>
@@ -350,6 +375,9 @@ turn/end</code></pre>
         <li id="ref-cordis"><a href="https://deepseek-harness.github.io/deepseek-harness/reference/cordis-primer">DeepSeek Harness · Cordis 入门</a><span>服务依赖、事件和卸载清理</span></li>
         <li id="ref-add-tool"><a href="https://deepseek-harness.github.io/deepseek-harness/reference/cookbook/adding-a-tool">DeepSeek Harness · 工具编写参考</a><span>声明、注册与注销工具</span></li>
         <li id="ref-tool-pipeline"><a href="https://deepseek-harness.github.io/deepseek-harness/reference/tool-execution-pipeline">DeepSeek Harness · 工具执行流水线</a><span>策略钩子与执行顺序</span></li>
+        <li id="ref-steer-loop"><a href="https://github.com/deepseek-ai/DeepSeek-Harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/core/agent-loop/src/agent.ts#L176">dsh · Agent 循环</a><span>输入投递、步骤边界与会话历史</span></li>
+        <li id="ref-steer-web"><a href="https://github.com/deepseek-ai/DeepSeek-Harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/apps/web/tests/steering.e2e.ts#L131">dsh · Web 插话测试</a><span>排队消息移入当前回合，并且只入历史一次</span></li>
+        <li id="ref-codex-steer"><a href="https://github.com/openai/codex/blob/d62166e0c83029d2be914c8debbaa9b9a2b37833/codex-rs/app-server/tests/suite/v2/turn_steer.rs#L258">Codex · turn/steer 测试</a><span>校验活动回合，检查追加消息进入后续模型请求</span></li>
       </ol>
     </section>
   </main>

@@ -117,6 +117,12 @@
         </details>
       </section>
     </section>
+    <section id="mid-turn-steering" class="frame reading" aria-labelledby="steering-title">
+      <h2 id="steering-title">Pi 还在执行，怎么补一条要求？</h2>
+      <p>你先问「这个项目怎么跑测试？」在 Pi 读取 <code>package.json</code> 时补一句「再告诉我只跑一个文件的命令」。对 Pi <code>v1.6.1</code>，调用 <code>session.prompt(text, { streamingBehavior: "steer" })</code> 就能在忙时把新要求加入 steering 队列。只有 Agent core 时，调用 <code>agent.steer(userMessage)</code>。<a href="#ref-steering">队列 API</a> · <a href="#ref-session">AgentSession 实现</a></p>
+      <p>当前模型响应和它发出的整批工具调用结算后，循环取出这条消息，在下一次模型请求里同时带上原问题、读到的文件和追加要求。要让新要求等当前工作收尾后才处理，可以选择 <code>streamingBehavior: "followUp"</code>。若一次追加了多条输入，设置 <code>agent.steeringMode = "all"</code> 可在一个边界一起取出，默认每次取一条。<a href="#ref-loop">Agent 循环</a></p>
+      <p><a href="../deepseek-harness/#mid-turn-steering">对比 dsh 和 Codex 的回合边界 →</a></p>
+    </section>
     <section id="references" class="sources"><div class="frame">
       <h2>源码与设计记录</h2>
       <p>本文按 <code>earendil-works/pi</code> 的 <code>v1.6.1</code> 讲解。示例中的项目文件与两轮对话均为教学模拟。</p>
@@ -128,6 +134,7 @@
         <li id="ref-read"><a href="https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/src/core/tools/read.ts">read.ts</a> · 路径参数与实际读取</li>
         <li id="ref-ai"><a href="https://github.com/earendil-works/pi/tree/v1.6.1/packages/ai">pi-ai</a> · 模型服务适配</li>
         <li id="ref-extensions"><a href="https://github.com/earendil-works/pi/blob/v1.6.1/packages/coding-agent/docs/extensions.md">扩展文档</a> · 注册工具与订阅事件</li>
+        <li id="ref-steering"><a href="https://github.com/earendil-works/pi/blob/v1.6.1/packages/agent/README.md#steering-and-follow-up">Pi Agent · Steering and Follow-up</a> · 输入队列与消费时机</li>
         <li id="ref-author"><a href="https://mariozechner.at/posts/2025-11-30-pi-coding-agent/">Mario Zechner 的设计记录</a> · 控制上下文与选择工具的理由</li>
       </ul>
     </div></section>
