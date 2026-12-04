@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用《宝可梦 红》的月见山实验读懂 Agent 记忆。比较错误笔记和离线回查后的路线，看懂会话记录、笔记、Wiki 和启动上下文怎样配合。">
+  <title>Agent 记忆的组成 · 理解万物</title>
+  <link rel="stylesheet" href="../../assets/architecture.css">
+  <link rel="stylesheet" href="../../assets/flow-motion.css">
+  <link rel="stylesheet" href="assets/topic.css">
+  <link rel="stylesheet" href="assets/demo.css">
+  <script defer src="../../assets/perspectives.js"></script>
+  <script defer src="../../assets/flow-motion.js"></script>
+  <script defer src="assets/demo.js"></script>
+  <script defer src="../../assets/pageviews.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到阅读视角</a>
+  <main class="sheet">
+    <header class="masthead">
+      <a href="../../">← 理解万物 · 主题目录</a>
+      <a href="https://www.anthropic.com/research/components-of-agent-memory">Anthropic 原文 ↗</a>
+    </header>
+
+    <header class="hero">
+      <div>
+        <p class="byline" lang="en">The components of agent memory</p>
+        <h1>Agent 的记忆写错了，下一次怎么走对？</h1>
+        <p class="lead">想象你在山脚接班。交接本写着“已经翻过山”，上一班的脚印却绕回了入口。Anthropic 让 Claude 玩《宝可梦 红》时就遇到了这件事。一条未经核对的笔记，让它几次走回原处。</p>
+        <nav class="jump-links" aria-label="主题导览">
+          <a href="#demo">比较两条路线 ↓</a>
+          <a href="#architect">看记忆架构</a>
+          <a href="#evidence">看实验数据</a>
+        </nav>
+      </div>
+      <figure class="note-proof">
+        <figcaption>月见山 · 一条交接笔记的修订</figcaption>
+        <dl>
+          <div><dt>错记</dt><dd>宝可梦中心在东侧，山已过。</dd></div>
+          <div><dt>查证</dt><dd>从中心出来后，跨过单向台阶又回到了来路。</dd></div>
+          <div><dt>改写</dt><dd>中心在西侧入口附近。下次从这里重新进洞。</dd></div>
+        </dl>
+      </figure>
+    </header>
+
+    <nav id="reading" class="perspective" tabindex="-1" data-perspective-tabs aria-label="选择阅读视角">
+      <a id="tab-beginner" href="#beginner">初学者</a>
+      <a id="tab-architect" href="#architect">架构师</a>
+    </nav>
+
+    <section id="beginner" class="view" aria-labelledby="beginner-title">
+      <header class="section-head">
+        <h2 id="beginner-title">把存档交给一个刚来接班的人</h2>
+        <p>新开一段对话，助手还能受上次经历的影响，因为系统可以留下材料，让它下次读。这里的“学会了”发生在交接本上，模型本身的参数保持原样。</p>
+      </header>
+      <ol class="story">
+        <li><strong>留脚印，也写判断。</strong><p>游戏里的移动和观察会留下记录。助手还给自己写了一条省时间的笔记，大意是“我在东边，已经穿过山了”。前者能帮它还原走过的路，后者掺进了它对这条路的判断。</p></li>
+        <li><strong>下次读错笔记，会很有把握地走错。</strong><p>它从宝可梦中心走出来，以为该去下一座城，跨下台阶又回到来路。地图上没有标清这段落差，它一度把绕回去理解成自己走得太远，旧判断就这样留了下来。</p></li>
+        <li><strong>趁两局之间，拿笔记对一遍脚印。</strong><p>研究者让 Claude 回看前一段会话的行动记录。它发现自己把地标记反了，改了笔记。再次出发时，它回到洞口、穿过山，最后到达华蓝市。原文把这种利用空档回查、整理记忆的工作叫作 <span lang="en">dreaming</span>。</p></li>
+      </ol>
+      <details class="arch-detail" id="remember-or-look">
+        <summary>既然能存，为什么不把看到的一切都记进交接本？</summary>
+        <p>比如游戏里还剩多少钱，下一局看一眼屏幕就知道，昨天记的数反而可能误导。更值得写的是费了好几步才发现的规律、还差哪一步，以及支持它的线索。判断拿不准时，可以先写“待核实”，留下回查的位置。</p>
+      </details>
+      <p><a href="#demo">让两个接班人从同一地标出发，比较下一步 ↓</a></p>
+    </section>
+
+    <section id="architect" class="view" aria-labelledby="architect-title">
+      <header class="section-head">
+        <h2 id="architect-title">什么能跨会话，谁把它送进这次上下文？</h2>
+        <p>模型每次只能使用眼前的输入。存储负责留下经验，运行框架（harness）决定开局装入什么，Agent 也可以在需要时主动查找。一次对话里学到的临时线索、压缩历史的摘要、重新训练权重，都有各自的用途。这里讨论的是能跨会话读回的经验。</p>
+      </header>
+      <figure id="architecture" class="arch-overview">
+        <figcaption>跟着“中心在西侧”走一遍写入、纠错和读回</figcaption>
+        <ol class="arch-flow" role="list">
+          <li><strong>当前会话</strong><span>系统保存行动记录，Claude 另写一句位置判断。</span></li>
+          <li><strong>持久存储</strong><span>会话结束，走过的路线与可能有错的笔记都能再读。</span></li>
+          <li><strong>离线整理</strong><span>Claude 同时检查路线和笔记，把“东侧”纠正为“西侧”。</span></li>
+          <li><strong>下一会话</strong><span>读取更正后的地标，选择从入口再次进洞。</span></li>
+        </ol>
+        <p class="arch-note"><strong>另一条可走的路</strong>　新会话也能直接检索原记录。把笔记写进存储，只完成了写入。要影响行动，还得让这次会话找到并使用它。</p>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="arch-table">
+          <caption>原文的四层记忆，分别解决哪种读取问题？</caption>
+          <thead><tr><th scope="col">层次</th><th scope="col">读它是为了什么</th><th scope="col">代价或失效方式</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">会话记录<br><span lang="en">Transcripts</span></th><td>重建“当时看到了什么、做了什么”，核对笔记的出处。</td><td>原记录长，检索有成本。记录里的推断也可能有错，回查时应分清观察和判断。</td></tr>
+            <tr><th scope="row">记忆笔记<br><span lang="en">Memory notes</span></th><td>把经历浓缩成下次能用的线索，例如洞口方位与待办。</td><td>写得快，也可能把猜测写成定论。重大判断值得保留验证依据。</td></tr>
+            <tr><th scope="row">组织形式<br><span lang="en">Representations</span></th><td>例如用 Wiki 把同一主题的笔记、来源、关联条目连起来，方便跨材料导航。</td><td>生成与维护要花算力。只在一份材料里查原句时，直接搜索往往足够。</td></tr>
+            <tr><th scope="row">启动上下文<br><span lang="en">Injected context</span></th><td>框架开局主动放入少量关键信息或索引，让 Agent 知道还有什么可查。</td><td>每次加载都占窗口。把一条错误升级到这一层，可能让每次开局都受影响。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="arch-note">这四层可以组合。月见山实验核对的是会话记录与笔记。Wiki 和启动索引解决的是资料增多后“怎么找到它”的问题。</p>
+
+      <div class="cases">
+        <section><h3>现在写，还是空下来再理？</h3><p>当场写能留住刚发现的线索，也会打断主任务。离线整理能跨多段记录找矛盾，却要等下一轮计算结束。容易变化、又常被读取的条目值得优先复核。</p></section>
+        <section><h3>每次都带，还是用到再查？</h3><p>把常用入口和关键约定放进短索引，细节用链接指回来源。若助手已经读到正确笔记却没有照做，还要检查指令长度和任务中的其他线索。</p></section>
+      </div>
+
+      <details id="evidence" class="arch-detail">
+        <summary>实验数据 · 月见山、企业 Wiki 和记笔记的提示</summary>
+        <ul>
+          <li><strong>单条错记会不会改变行动？</strong> 月见山的纠正组在第 1,935 个累计动作抵达华蓝市。保留错记与无记忆两组在这次测试里均未抵达。这是一个可观察的反例，不能据此估算整理记忆的普遍成功率。</li>
+          <li><strong>做了 Wiki 还要不要留搜索？</strong> Stainless 企业文档的 25 道题按满足的评分条件计分。仅搜索为 53%，成熟 Wiki 单用为 48%，Wiki 配搜索为 61%。组合更方便跨文档找线索，但建库与持续维护也有成本。</li>
+          <li><strong>给模型更多写作规则一定有用吗？</strong> CL-Bench 的数据库任务每题开新会话。Sonnet 4.6 有记忆时平均得分 0.364，加上“先读笔记、验证猜想”的引导后为 0.641。对更强的模型，限定“只记失败”却削弱了记忆带来的收益。</li>
+        </ul>
+        <p>以上分别对应原文图 8、图 10、图 5，评分单位和任务各不相同。<a href="https://www.anthropic.com/research/components-of-agent-memory">查看实验设置与图表 ↗</a></p>
+      </details>
+      <details id="wiki" class="arch-detail">
+        <summary>多位 Agent 一起整理资料，为什么会把重要事实整理丢？</summary>
+        <p>原文一项合同任务里，几位 Agent 同时摘要到一张表，互相覆盖了部分内容，生成的简报只包含 57 项事实中的 41 项。研究者改成一份合同一页，由一位 Agent 负责，关键条款按原文保留，这次覆盖了全部 57 项。</p>
+        <p>另一项实验中，第二轮整理发现九个链接都指向不存在的一页。Claude 找到了同一份文档对应的现有页面，更正链接，后来的会话就能沿目录找到它。<a href="https://www.anthropic.com/research/components-of-agent-memory">原文图 14、15 ↗</a></p>
+      </details>
+      <details id="implementations" class="arch-detail">
+        <summary>Claude Code 的开局索引和 Managed Agents 的 Dreams 各做哪一步？</summary>
+        <p>启用 auto memory 时，Claude Code 在开局读取 <code>MEMORY.md</code> 开头最多 200 行或 25 KB，取先到的上限。它可以按需打开链接中的主题文件。这是启动上下文的一种具体实现。<a href="https://code.claude.com/docs/en/memory">Claude Code 记忆文档 ↗</a></p>
+        <p>Managed Agents 的 Dreams 在本文查阅时为研究预览。异步任务读取既有记忆库和选定会话的记录，产出一份新的记忆库。应用可以检查结果，再决定是否让下一会话采用，原输入库仍可用。<a href="https://platform.claude.com/docs/en/managed-agents/dreams">Dreams 文档 ↗</a></p>
+      </details>
+    </section>
+
+    <section id="demo" class="am-demo-section" aria-labelledby="am-demo-heading">
+      <div class="frame">
+        <h2 id="am-demo-heading">同一份行动记录，下一步怎么走？</h2>
+        <p class="am-demo-lead">两条路线从同一份行动记录出发。让下一会话读到旧笔记或修订后的笔记，停在“选路”这一步切换，看它往哪走。</p>
+
+        <div id="am-demo" class="am-demo" hidden>
+          <fieldset class="am-demo-mode">
+            <legend>会话之间怎样处理旧笔记</legend>
+            <label><input type="radio" name="am-demo-mode" value="raw" checked> 沿用旧笔记</label>
+            <label><input type="radio" name="am-demo-mode" value="dreaming"> 回查记录后纠正</label>
+          </fieldset>
+          <ol class="am-demo-stages" role="list" aria-label="演示步骤">
+            <li>留下旧笔记</li><li>会话之间</li><li>读取笔记</li><li>选路</li><li>观察结果</li>
+          </ol>
+
+          <figure id="am-demo-motion" class="motion-board" aria-labelledby="am-demo-map-title">
+            <figcaption id="am-demo-map-title">月见山相对位置 · 示意</figcaption>
+            <div class="motion-lane am-demo-map">
+              <div class="motion-node" data-flow-node="west"><strong>西侧入口</strong><span>宝可梦中心在附近</span></div>
+              <div class="motion-edge" data-flow-link="enter" aria-hidden="true"><span class="motion-packet"></span></div>
+              <div class="motion-node" data-flow-node="cave"><strong>月见山洞内</strong><span>从西向东穿过</span></div>
+              <div class="motion-edge" data-flow-link="exit" aria-hidden="true"><span class="motion-packet"></span></div>
+              <div class="motion-node" data-flow-node="east"><strong>东侧出口</strong><span>往华蓝市</span></div>
+            </div>
+            <div class="am-demo-detour">
+              <div class="motion-edge am-demo-drop" data-flow-link="drop" aria-hidden="true"><span class="motion-packet"></span></div>
+              <div class="motion-node" data-flow-node="road"><strong>跳下单向台阶</strong><span>落回西侧来时的旧路</span></div>
+            </div>
+            <div class="am-demo-map-footer">
+              <p id="am-demo-caption" class="motion-caption" role="status"></p>
+              <button type="button" id="am-demo-replay" hidden>重播路线</button>
+            </div>
+          </figure>
+
+          <div class="am-demo-step">
+            <h3 id="am-demo-title" tabindex="-1"></h3>
+            <p id="am-demo-detail"></p>
+          </div>
+          <dl class="am-demo-records">
+            <div>
+              <dt>上一轮留下的证据 · 原文转述</dt>
+              <dd>从宝可梦中心出来，跳下单向台阶后落回曾走过的路线。导航工具没有显示下落。</dd>
+            </div>
+            <div id="am-demo-note-card">
+              <dt>给下一会话的笔记 · 教学改写</dt>
+              <dd id="am-demo-note-text"></dd>
+            </div>
+            <div>
+              <dt>当前演示步骤的动作或结果</dt>
+              <dd id="am-demo-action"></dd>
+            </div>
+          </dl>
+
+          <div class="am-demo-footer">
+            <span id="am-demo-count" aria-live="polite"></span>
+            <div class="am-demo-actions">
+              <button type="button" id="am-demo-reset">从头重播</button>
+              <button type="button" id="am-demo-previous">上一步</button>
+              <button type="button" id="am-demo-next">下一步</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="am-demo-fallback" class="am-demo-fallback">
+          <p>月见山从西侧入口进入，向东穿过。宝可梦中心在西侧入口附近。附近的单向台阶会把人带回西侧来时的路线。</p>
+          <ul>
+            <li><strong>沿用旧笔记</strong> 误记中心在东侧，下一会话当作已经过山。跳下台阶后落回旧路，该次实验未到华蓝市。</li>
+            <li><strong>回查记录后纠正</strong> 复盘对照此前的会话记录，修正中心位置。下一会话返回洞口、重新穿山，并最终到达华蓝市。</li>
+          </ul>
+        </div>
+        <p class="am-demo-source">路线结局来自 Anthropic 的报告。图上只画相对位置，笔记措辞和分步动画经过教学简化。<a href="https://www.anthropic.com/research/components-of-agent-memory">原文图 7–8</a></p>
+      </div>
+    </section>
+
+    <section id="sources" class="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">原文与关联主题</h2>
+      <ul>
+        <li>研究文章由 Anthropic 的 Lance Martin 撰写，发表于 2026 年 11 月 6 日。月见山的位置误判与两条路线来自图 6–8。页面里的笔记文字、路线简图和分步动作是教学重述。<a href="https://www.anthropic.com/research/components-of-agent-memory">The components of agent memory ↗</a></li>
+        <li>从“记得什么”继续看“什么时候再工作”。校刊送印的例子展示一次运行结束后，系统怎样等到事件再唤醒助手。<a href="../always-on-agents/">常驻 Agent 原理 →</a></li>
+      </ul>
+    </section>
+    <footer class="site-footer">
+      <a href="../../">← 返回主题目录</a>
+      <p data-pageviews="page">本页浏览量（PV） <span data-pv-value aria-live="polite">—</span></p>
+    </footer>
+  </main>
+</body>
+</html>
