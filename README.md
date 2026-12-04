@@ -4,6 +4,7 @@
 
 当前主题
 
+- [常驻 Agent 原理](topics/always-on-agents/index.html)解读 Anthropic 的《Building always-on agents》，用校刊送印演示事件唤醒、跨次运行的记忆和延迟审批。
 - [主动式 AI 原理](topics/proactive-ai/index.html)用一次会议撞期，解释助手如何发现需求、选择介入时机，并在授权范围内行动。
 - [Pi Agent 架构与设计原理](topics/pi-agent/index.html)用一次测试命令查询追踪模型、工具和会话之间的数据流。
 - [DeepSeek Harness 原理](topics/deepseek-harness/index.html)从一次天气查询入手，展示上下文组装、工具调用和回合结束。

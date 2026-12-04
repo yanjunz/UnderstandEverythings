@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用一次校刊送印，读懂 Anthropic 的常驻 Agent 架构。亲手选择批准或拒绝，看事件、定时器、记忆、权限和发件箱如何让短暂的运行接续工作。">
+  <title>常驻 Agent 原理 · 理解万物</title>
+  <link rel="stylesheet" href="../../assets/architecture.css">
+  <link rel="stylesheet" href="../../assets/flow-motion.css">
+  <link rel="stylesheet" href="assets/topic.css">
+  <link rel="stylesheet" href="assets/demo.css">
+  <script defer src="../../assets/perspectives.js"></script>
+  <script defer src="../../assets/flow-motion.js"></script>
+  <script defer src="assets/demo.js"></script>
+  <script defer src="../../assets/pageviews.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到阅读视角</a>
+  <main class="shell">
+    <header class="masthead">
+      <a href="../../">← 理解万物 · 主题目录</a>
+      <a href="https://claude.com/resources/articles/building-always-on-agents">Anthropic 原文 ↗</a>
+    </header>
+
+    <header class="hero">
+      <p class="byline">解读 Anthropic《Building always-on agents》</p>
+      <h1>常驻 Agent 怎样隔夜把事办完？</h1>
+      <p class="lead">“明早九点帮我检查校刊清样，发给印刷店前先问我。”你今晚交代完，模型就能睡一整晚。系统替它记住约定，到点叫醒它检查稿件。哪怕你午饭后才点头，它也能接着办。</p>
+      <ol class="shift-strip" aria-label="校刊任务的三个时刻" role="list">
+        <li><span>今晚</span><strong>收下约定</strong><small>存好清样链接和闹钟</small></li>
+        <li><span>明早 09:00</span><strong>检查清样</strong><small>问完能否送印就休眠</small></li>
+        <li><span>你回复时</span><strong>接着处理</strong><small>按你的答复决定是否送印</small></li>
+      </ol>
+      <nav class="jump-links" aria-label="主题导览">
+        <a href="#demo">演示一次送印 ↓</a>
+        <a href="#architect">看架构图</a>
+        <a href="#sources">原文与实现</a>
+      </nav>
+    </header>
+
+    <nav id="reading" class="perspective" tabindex="-1" data-perspective-tabs aria-label="选择阅读视角">
+      <a id="tab-beginner" href="#beginner">初学者</a>
+      <a id="tab-architect" href="#architect">架构师</a>
+    </nav>
+
+    <section id="beginner" class="view" aria-labelledby="beginner-title">
+      <header class="section-head">
+        <h2 id="beginner-title">助手睡着了，谁在看钟？</h2>
+        <p>想象校刊编辑部有一只闹钟、一个收件篮和一本交接簿。编辑可以下班，闹钟还会响，篮子里的纸条和簿子里的约定也都还在。</p>
+      </header>
+      <ol class="story">
+        <li><strong>今晚，把约定写下来。</strong><p>助手记下清样放在哪、送印前要问谁，再设一个明早九点响一次的闹钟。两次工作之间，系统保存这些记录，模型不必每分钟醒来问几点了。</p></li>
+        <li><strong>九点，把“该检查了”放进收件篮。</strong><p>负责看钟的程序投进纸条。值班程序取出它，叫醒助手。助手翻到清样链接，检查稿件，然后问你“可以送印吗？”。系统记下等你确认的是这次送印，到这里助手就能收工。</p></li>
+        <li><strong>你的答复就是下一张纸条。</strong><p>你可以过几个小时再答。系统会找到那次停下来的工作。你说“批准”，助手才把清样发给印刷店。你说“拒绝”，稿件就留在编辑部。等你的这段时间，它还能接别的事。</p></li>
+      </ol>
+      <dl class="terms">
+        <div><dt>一次运行 <span lang="en">run</span></dt><dd>助手这次醒来到收工的一段工作。检查清样和收到批准后送印，分属两次运行。</dd></div>
+        <div><dt>一段会话 <span lang="en">session</span></dt><dd>同一件事的工作记录，含对话、工具调用和结果。后一次运行可以翻回那条“等待送印确认”。</dd></div>
+        <div><dt>跨会话记忆 <span lang="en">memory</span></dt><dd>以后的任务也要记得的约定或进度。即使另开一段会话，助手仍能查到“对外送稿先问我”。</dd></div>
+      </dl>
+      <details class="arch-detail" id="alarm">
+        <summary>手机闹钟也能定时，为什么这里还需要 Agent？</summary>
+        <p>如果只要九点弹出“记得校对”，闹钟就够了。这里还要求助手打开清样、看页码是否连续，再带着检查结果来问你。闹钟决定何时开工，Agent 在开工后根据看到的内容决定下一步做什么。</p>
+      </details>
+      <p><a href="#demo">试着拒绝一次，看看哪一步停下来 ↓</a></p>
+    </section>
+
+    <section id="architect" class="view" aria-labelledby="architect-title">
+      <header class="section-head">
+        <h2 id="architect-title">两次运行，一项待决的送印操作</h2>
+        <p>这张图从次日九点开始，采用原文的自建方案。每次醒来，模型都沿用普通 Agent 的工作循环，调用工具、读回结果，再决定下一步。外围服务负责计时、唤醒、保存和投递，让这个循环能在明天接着跑。</p>
+      </header>
+      <figure class="arch-overview" id="architecture">
+        <figcaption>校刊从到期到送印，审批把这条路径拆成两段</figcaption>
+        <ol class="arch-flow" role="list">
+          <li><strong>调度器 → 收件箱</strong><span>取出到期闹钟，写入“检查校刊”事件。</span></li>
+          <li><strong>Worker → 运行 1</strong><span>取走待处理事件，在校刊会话中读记忆、打开清样。</span></li>
+          <li><strong>权限检查 → 你</strong><span>挂起送印调用，把审批请求显示给你。</span></li>
+        </ol>
+        <p class="handoff"><strong>等待期间</strong>　会话保存到待决调用。运行 1 已结束，Worker 可以处理别的事件。</p>
+        <ol class="arch-flow" role="list">
+          <li><strong>你 → 收件箱</strong><span>批准或拒绝成为新事件，指向原审批请求。</span></li>
+          <li><strong>Worker → 运行 2</strong><span>恢复同一会话，按答复放行或取消送印。</span></li>
+          <li><strong>送印工具 → 印刷店</strong><span>仅在批准时发送清样。给你的结果通知另行投递。</span></li>
+        </ol>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="arch-table">
+          <caption>五个组件，各自保管什么？</caption>
+          <thead><tr><th scope="col">组件</th><th scope="col">需要保存的东西</th><th scope="col">下一步由谁推动</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">收件箱<br><span lang="en">Inbox</span></th><td>已到达的事件、来源 ID、处理状态</td><td>入口先落盘再应答。一个收件箱同一时刻由一个 Worker 领取，可合并连发的消息。</td></tr>
+            <tr><th scope="row">定时器<br><span lang="en">Timers</span></th><td>未来的到期时间，周期任务还要存重复规则</td><td>调度器到点才投递事件。一次跟进到此结束，周期任务再算下一次。</td></tr>
+            <tr><th scope="row">记忆<br><span lang="en">Memory</span></th><td>用户约定、已告知内容、校刊链接和工作进度</td><td>每次运行加载约定与索引，按需读详情。可重查的稿件留链接，避免下次读到过期副本。</td></tr>
+            <tr><th scope="row">权限<br><span lang="en">Permissions</span></th><td>每种工具的策略，以及待决调用与会话的关联</td><td>读稿可放行，送印可暂缓，禁止的动作可拦截。答复回来才能处理原调用。</td></tr>
+            <tr><th scope="row">发件箱<br><span lang="en">Outbox</span></th><td>待投递给用户的消息及其状态</td><td>需要控制节奏或恢复投递时，由独立投递程序读取。简单场景可直接通知。没有值得报告的变化时也可保持安静。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="branches">
+        <section><h3>Worker 检查到一半就退出了？</h3><p>收件箱仍有未完成事件。接班的 Worker 从持久记录里领取并重试。来源重复投递同一事件时，可按来源 ID 去重。</p></section>
+        <section><h3>印刷店已收稿，回执却丢了？</h3><p>此时重做可能送两份。教学方案会给同一次送印一个固定编号，优先用它查询对方的记录。如果对方无法核实，保留“待核实”状态，交给编辑确认。</p></section>
+      </div>
+
+      <details class="arch-detail" id="context">
+        <summary>新会话、恢复旧会话和读取记忆，各自带回什么？</summary>
+        <p>新会话带上这次的触发事件、系统指令、工具定义和选中的记忆。恢复旧会话时，还会接上此前的对话与工具调用记录，因此能找到等你审批的那次调用。历史过长时可以压缩，但摘要会丢失细节，需留到下周的进度应单独写入持久记忆。</p>
+        <p>休眠时仍有存储和调度开销，唤醒时还要重新提供必要的上下文。把常用约定放在短索引旁，按需取回大文件，可控制每次启动的输入量。<a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/memory-tool">Claude 记忆工具文档 ↗</a></p>
+      </details>
+      <details class="arch-detail" id="delivery">
+        <summary>批准送印和“已送印”的通知，为何是两次不同的投递？</summary>
+        <p>审批绑定到具体的送印调用。点头后，工具可以把稿件交给印刷店。等店方回执确认收稿，助手才有依据告诉你“已送达”。另一条路径面向编辑，投递的是审批请求或结果通知。审批也可以直接显示在编辑界面。</p>
+        <p>文章建议让运行环境外的代理为实际请求注入凭据。谁有权使用送印工具、哪一次调用获得了同意，与服务端如何保管印刷店的访问凭据，是三件可分别检查的事。<a href="https://platform.claude.com/docs/en/managed-agents/permission-policies">Claude 权限策略文档 ↗</a></p>
+      </details>
+      <details class="arch-detail" id="managed">
+        <summary>改用 Claude Managed Agents，还有哪些要自己建？</summary>
+        <p>文章介绍的托管版可提供会话恢复、记忆存储、凭据保管和权限策略。周期任务可以用 scheduled deployments，到点直接启动会话，跳过图中的自建收件箱。应用仍负责接入用户回复等外部事件、自建一次性跟进，以及按需实现发件箱。</p>
+        <p>官方配套案例是定时读取 Slack 和 GitHub，发一份只含新进展的简报。某个来源读取失败时保留它上次读到的位置，下次就能补上。这个做法同样适用于校刊收稿记录。<a href="https://claude.dev/blog/building-effective-agent-automations/">配套案例 ↗</a> · <a href="https://platform.claude.com/docs/en/managed-agents/scheduled-deployments">托管调度文档 ↗</a></p>
+      </details>
+    </section>
+
+    <section id="demo" class="ao-demo-section" aria-labelledby="ao-demo-heading">
+      <div class="frame">
+        <h2 id="ao-demo-heading">同一个校刊任务，为什么会醒来两次？</h2>
+        <p class="ao-demo-lead">从今晚设好闹钟开始。走到审批卡时，选择批准或拒绝，再看印刷店和你各自收到什么。</p>
+
+        <div id="ao-demo" class="ao-demo" hidden>
+          <ol class="ao-demo-stages" aria-label="处理时间线">
+            <li>保存定时</li><li>定时到期</li><li>检查清样</li><li>等待审批</li>
+            <li>答复入箱</li><li>恢复会话</li><li>处理发送</li><li>汇报结果</li>
+          </ol>
+
+          <div id="ao-demo-motion" class="motion-board">
+            <div class="motion-lane is-direct">
+              <div class="motion-node" data-flow-node="source"><strong id="ao-demo-source"></strong><span id="ao-demo-source-detail"></span></div>
+              <div class="motion-edge" data-flow-link="transfer" aria-hidden="true"><span class="motion-packet"></span></div>
+              <div class="motion-node" data-flow-node="target"><strong id="ao-demo-target"></strong><span id="ao-demo-target-detail"></span></div>
+            </div>
+            <div class="ao-demo-motion-caption">
+              <p id="ao-demo-route" class="motion-caption" role="status"></p>
+              <button type="button" id="ao-demo-replay">重播本帧</button>
+            </div>
+          </div>
+
+          <div class="ao-demo-step">
+            <p id="ao-demo-time" class="ao-demo-time"></p>
+            <h3 id="ao-demo-title" tabindex="-1"></h3>
+            <p id="ao-demo-detail"></p>
+            <div id="ao-demo-choices" class="ao-demo-actions" role="group" aria-label="选择对外发送审批" hidden>
+              <button type="button" value="approve" aria-pressed="false">批准发送</button>
+              <button type="button" value="reject" aria-pressed="false">拒绝发送</button>
+            </div>
+          </div>
+
+          <dl class="ao-demo-state" aria-label="本步状态">
+            <div><dt>执行状态 · Run</dt><dd id="ao-demo-run"></dd></div>
+            <div><dt>保存的会话 · Session</dt><dd id="ao-demo-session"></dd></div>
+            <div><dt>待处理事件 · Inbox</dt><dd id="ao-demo-inbox"></dd></div>
+            <div><dt>你能看到什么</dt><dd id="ao-demo-visible"></dd></div>
+          </dl>
+
+          <div class="ao-demo-footer">
+            <span id="ao-demo-count" aria-live="polite"></span>
+            <div class="ao-demo-actions">
+              <button type="button" id="ao-demo-reset">从头重播</button>
+              <button type="button" id="ao-demo-previous">上一步</button>
+              <button type="button" id="ao-demo-next">下一步</button>
+            </div>
+          </div>
+        </div>
+
+        <ol id="ao-demo-fallback" class="ao-demo-fallback">
+          <li>今晚先保存明早 9 点的一次性定时，里面带着清样链接和「发送前须确认」的要求。等待期间校刊任务没有活跃的运行。</li>
+          <li>次日，调度器把到期事件写进 Inbox（收件箱）。Worker（任务执行器）领取事件，开启第一次 Run（执行），在校刊 Session（会话）里读取和检查清样。</li>
+          <li>检查完成后，权限层暂缓发送。系统保存会话和待审批的动作，结束本次 Run。你看到一张审批卡，印刷店尚未收到清样。</li>
+          <li>你的批准或拒绝作为另一条事件进入 Inbox。Worker 开启第二次 Run，从同一 Session 取回待发的清样和目标印刷店。</li>
+          <li>批准时执行发送，拒绝时结束待发动作。助手把结果交给出站流程通知你，第二次 Run 结束。</li>
+        </ol>
+        <p class="ao-demo-note">教学模拟。清样、审批和印刷店均为示例，重播只回看流程。</p>
+      </div>
+    </section>
+
+    <section id="sources" class="references" aria-labelledby="sources-title">
+      <h2 id="sources-title">原文与延伸阅读</h2>
+      <ul>
+        <li>五个组件和托管方案取自 William Hu 于 2026 年 11 月 13 日发表的文章。校刊、送印权限和故障处理是本页用来解释机制的教学设定。<a href="https://claude.com/resources/articles/building-always-on-agents">Building always-on agents ↗</a></li>
+        <li>助手发现了变化，怎样判断值不值得打扰你？会议撞期的例子解释它如何选择介入时机。<a href="../proactive-ai/">主动式 AI 原理 →</a></li>
+      </ul>
+    </section>
+    <footer class="site-footer">
+      <a href="../../">← 返回主题目录</a>
+      <p data-pageviews="page">本页浏览量（PV） <span data-pv-value aria-live="polite">—</span></p>
+    </footer>
+  </main>
+</body>
+</html>
