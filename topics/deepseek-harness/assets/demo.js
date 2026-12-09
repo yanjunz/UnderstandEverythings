@@ -33,8 +33,11 @@ const scenarios = {
 const weatherTool = {
   name: "get_weather",
   description: "查询指定城市的当前天气",
-  parameters: { city: "string" },
-  required: ["city"],
+  parameters: {
+    type: "object",
+    properties: { city: { type: "string" } },
+    required: ["city"],
+  },
 };
 
 function createTrace(scenario, weatherEnabled) {
@@ -54,7 +57,7 @@ function createTrace(scenario, weatherEnabled) {
     payload: {
       system: "根据用户问题作答，需要当前天气时使用可用工具。",
       messages: [userMessage],
-      tools: weatherEnabled ? [weatherTool] : [],
+      ...(weatherEnabled ? { tools: [weatherTool] } : {}),
     },
   }];
 

@@ -119,11 +119,11 @@
 
     <section id="plugin-design" class="frame plugin-section" aria-labelledby="plugin-title">
       <h2 id="plugin-title">插件怎样给 Agent 添加能力？</h2>
-      <p class="section-intro">拿查天气举例。Cordis 挂载天气插件后，插件把 <code>get_weather</code> 的参数声明和执行函数一起注册到工具服务。组装下一次模型请求时，指定 Agent 可用的工具声明会随请求发给模型。卸载插件会撤销这笔注册。<sup><a href="#ref-cordis" aria-label="来源 6">[6]</a></sup><sup><a href="#ref-add-tool" aria-label="来源 7">[7]</a></sup></p>
+      <p class="section-intro">天气插件把工具说明和查询函数一起交给 Harness。模型读到说明，查询函数留在本地。卸载时先撤销本地注册。新的一步开始前，Harness 再检查这个 Agent 还能用哪些工具。<sup><a href="#ref-add-tool" aria-label="来源 7">[7]</a></sup></p>
 
       <div class="plugin-demo" id="plugin-demo" hidden>
         <fieldset class="plugin-stages">
-          <legend>选择插件阶段</legend>
+          <legend>选择插件阶段 · 按当前清单发送工具</legend>
           <label><input type="radio" name="plugin-stage" value="mount" checked> 挂载插件</label>
           <label><input type="radio" name="plugin-stage" value="request"> 组装模型请求</label>
           <label><input type="radio" name="plugin-stage" value="dispose"> 卸载插件</label>
@@ -139,7 +139,21 @@
           <p class="motion-caption" id="plugin-caption" role="status"></p>
         </div>
       </div>
-      <p class="demo-note">教学示例，假设只有这个插件提供 <code>get_weather</code>，且挂载后该工具对当前 Agent 可见。挂载或卸载会让<a href="#demo">下方的天气查询</a>从头开始，同一个天气问题会得到不同结果。<code>ctx.systemPrompt</code> 负责组装工具声明。</p>
+      <p class="demo-note">这里用原生工具模式，让天气插件成为当前 Agent 唯一的工具来源。切换挂载或卸载，会用所选状态重新演示<a href="#demo">一次新提问</a>。</p>
+
+      <div id="plugin-comparison" class="plugin-note">
+        <h3>同一段对话已经查过天气，再卸载会怎样？</h3>
+        <p>上次查到的“晴，22°C”仍在会话记录里。下一步，有的适配器从清单中去掉天气工具，有的保留旧声明并发一条移除通知。两种情况下，Harness 都已撤销本地注册。如果模型此时又提出同名调用，这次新查询会返回 <code>UNKNOWN_TOOL</code>。</p>
+        <a class="perspective-demo-link" href="assets/weather-tool-comparison.html">同屏比较挂载与卸载，切换两种请求格式 →</a>
+        <details id="plugin-evidence" class="arch-detail">
+          <summary>沿源码核对注册表、模型请求和历史</summary>
+          <ol>
+            <li>插件注销会撤销它贡献的注册。默认循环在每个新步骤开始前，采集对当前 Agent 可见的工具定义，交给提示组装服务。<a href="https://github.com/deepseek-ai/DeepSeek-Harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/core/tools/src/index.ts#L159-L181">注册与撤销</a> · <a href="https://github.com/deepseek-ai/DeepSeek-Harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/core/agent-loop/src/agent.ts#L285-L296">采集步骤快照</a></li>
+            <li>按当前清单发送时，下一步的 <code>tools</code> 不含天气工具。采用 <code>in-history</code>（在历史中传递变更）的路由可以保留旧声明，在消息中追加 <code>tool-removal</code>。两种编码下，本地都已撤销这项能力。<a href="https://github.com/deepseek-ai/DeepSeek-Harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/llm/llm/src/types.ts#L442-L451">适配器契约</a> · <a href="https://github.com/deepseek-ai/DeepSeek-Harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/core/agent-loop/tests/tool-updates.spec.ts#L97-L135">两种请求的测试断言</a></li>
+            <li>如果旧请求已发出、模型还在回答，执行器会在调用开始前复核工具定义。上游测试在等待模型期间移除一项、同名替换另一项，两笔旧调用都报 <code>UNKNOWN_TOOL</code>，保留的第三项照常执行。<a href="https://github.com/deepseek-ai/DeepSeek-Harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/core/agent-loop/tests/tool-updates.spec.ts#L244-L272">移除与同名替换测试</a></li>
+          </ol>
+        </details>
+      </div>
 
       <div id="design-question" class="plugin-note">
         <h3>dsh 的架构有哪些设计重点，插件在哪一层？</h3>
@@ -151,7 +165,7 @@
     <section id="demo" class="demo-section" aria-labelledby="demo-title">
       <div class="frame">
         <h2 id="demo-title">一次提问，为什么会问模型两遍？</h2>
-        <p class="section-intro">跟着箭头看模型、Harness、工具和会话日志分别传了什么。选择「直接回答」可以观察只请求一次模型的路径。</p>
+        <p class="section-intro">跟着箭头看模型、Harness、工具和会话日志分别传了什么。这里每次都从一段新对话开始，按当前工具清单组装请求。选择「直接回答」可以观察只请求一次模型的路径。</p>
 
         <div class="simulator" data-simulator hidden>
           <div class="simulator-top">
@@ -240,7 +254,7 @@
         <p class="section-intro">Harness 是运行模型和工具的程序。工具可以是一个查天气的小程序。模型提出需要查哪个城市，Harness 负责调用小程序，并把查到的数据交回模型。<sup><a href="#ref-architecture" aria-label="来源 1">[1]</a></sup></p>
         <div class="beginner-example">
           <h4>查天气的工具从哪儿来？</h4>
-          <p>启动 dsh 时，Profile 就像一份装配清单，Cordis 按它装好调用模型、查资料等任务所需的部件。比如装上一个天气插件，它会交给 Harness 两样东西。第一样是给模型看的说明，告诉它工具叫什么、需要哪个城市。第二样是实际查询的程序，由 Harness 运行。拿掉这个插件，下一次模型请求里就少了它贡献的那份工具说明。<sup><a href="#ref-architecture" aria-label="来源 1">[1]</a></sup><sup><a href="#ref-add-tool" aria-label="来源 7">[7]</a></sup></p>
+          <p>启动 dsh 时，Profile 就像一份装配清单，Cordis 按它装好调用模型、查资料等任务所需的部件。比如装上一个天气插件，它会交给 Harness 两样东西。第一样是给模型看的说明，告诉它工具叫什么、需要哪个城市。第二样是实际查询的程序，由 Harness 运行。拿掉这个插件，下一步就不能再用它查天气。原来那次查到的天气还保存在对话里。<sup><a href="#ref-architecture" aria-label="来源 1">[1]</a></sup><sup><a href="#ref-add-tool" aria-label="来源 7">[7]</a></sup></p>
           <p>演示中，挂载时用北京的天气结果回答。卸载后再问同一个问题，模型说明当前无法确认实时天气。这时工具根本没有运行，也就没有结果需要第二次问模型。</p>
           <a class="perspective-demo-link" href="#plugin-design">看天气插件如何挂载和卸载 ↑</a>
         </div>
@@ -291,6 +305,7 @@
           </thead>
           <tbody>
             <tr><th scope="row">模型请求里没有天气工具</th><td>装配清单、工具注册、当前 Agent 的可见范围</td><td>配置可替换插件，替换后仍需满足服务契约。</td></tr>
+            <tr><th scope="row">请求里有工具名，执行却报 <code>UNKNOWN_TOOL</code></th><td>查看旧声明后的移除消息，以及调用开始前的注册状态。</td><td>模型保留的声明可以比本地注册更久。<a href="assets/weather-tool-comparison.html">对照挂载和卸载的请求</a></td></tr>
             <tr><th scope="row">模型提出调用，工具未运行</th><td><code>tool/call</code> 的编号、参数和执行前决策</td><td>工具可见性与执行授权独立，策略可单独更新。</td></tr>
             <tr><th scope="row">两城只查到一城</th><td>按编号比对两笔 <code>tool/result</code></td><td>成功和失败各自回填，重试和副作用补偿由工具与集成方案处理。</td></tr>
             <tr><th scope="row">有结果，答复没用到</th><td>下一次模型请求里的消息历史</td><td>日志用来重建模型历史，实时流用于界面展示。</td></tr>
@@ -300,7 +315,7 @@
         <details class="arch-detail">
           <summary id="design-details">展开装配优先级与插件契约</summary>
           <p><code>web</code>、<code>headless</code>、<code>sdk</code> 和 <code>acp</code> 共享 <code>dsh-base</code>，各自叠加入口组合包。<code>sdk-minimal</code> 使用自己的完整配置。启动时依次应用组合包、Profile 补丁、Harness home 补丁和命令行 <code>--patch</code>。补丁按条目 ID 插入项或替换整项配置。用 <code>dsh --profile web --dump-config</code> 可查看实际装配的树。<sup><a href="#ref-architecture" aria-label="来源 1">[1]</a></sup></p>
-          <p>天气插件声明 <code>inject = ['tools']</code>，等待工具服务就绪，再用 <code>ctx.tools.register()</code> 注册声明和执行函数。卸载时会撤销注册，下一次组装请求就缺少它贡献的工具声明。默认循环本身也是插件，替换循环或模型适配器时仍须满足服务接口的取消、流式响应等约定。<sup><a href="#ref-architecture" aria-label="来源 1">[1]</a></sup><sup><a href="#ref-cordis" aria-label="来源 6">[6]</a></sup><sup><a href="#ref-add-tool" aria-label="来源 7">[7]</a></sup></p>
+          <p>天气插件声明 <code>inject = ['tools']</code>，等待工具服务就绪，再用 <code>ctx.tools.register()</code> 注册声明和执行函数。卸载时会撤销注册。下一步的可调用集合随之改变，适配器决定怎样把变更传给模型。默认循环本身也是插件，替换循环或模型适配器时仍须满足服务接口的取消、流式响应等约定。<sup><a href="#ref-architecture" aria-label="来源 1">[1]</a></sup><sup><a href="#ref-cordis" aria-label="来源 6">[6]</a></sup><sup><a href="#ref-add-tool" aria-label="来源 7">[7]</a></sup></p>
         </details>
 
         <details class="arch-detail">

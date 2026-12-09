@@ -27,7 +27,7 @@ const pluginStages = {
     tools: "已移除 get_weather",
     request: "省略 get_weather 声明",
     motion: { nodes: ["plugin", "tools"], link: "register" },
-    caption: "天气插件 → 工具服务 · 撤销注册，之后组装的请求会省略这个工具。",
+    caption: "天气插件 → 工具服务 · 先撤销本地注册。下一步按当前清单发送时，模型请求省略天气工具。",
   },
 };
 
