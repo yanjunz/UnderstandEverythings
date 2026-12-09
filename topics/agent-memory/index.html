@@ -31,7 +31,6 @@
           <a href="#demo">比较两条路线 ↓</a>
           <a href="#architect">看记忆架构</a>
           <a href="#evidence">看实验数据</a>
-          <a href="#wiki-comparison">两种 Wiki 有何不同？</a>
         </nav>
       </div>
       <figure class="note-proof">
@@ -197,21 +196,8 @@
     </section>
 
     <section id="wiki-comparison" class="sources" aria-labelledby="wiki-comparison-title">
-      <h2 id="wiki-comparison-title">用 Claude Code 做 LLM Wiki，和 Anthropic 的 Knowledge Wiki 有什么区别？</h2>
-      <p>两者都让模型先把分散的资料整理成相互链接、能追溯到原文的页面，供以后的提问使用。Anthropic 的研究文章在解释 Wiki 时直接链接了 Karpathy 的原文。这里比较的是文章末尾的 <strong>Knowledge Wiki 教程</strong>。Claude Code 可以帮你配置它，实际建库和答题运行在 Claude Managed Agents 上。<a href="https://www.anthropic.com/research/components-of-agent-memory">研究原文 ↗</a></p>
-      <div class="table-wrap">
-        <table class="arch-table">
-          <caption>最容易看见的区别，是提问之后谁能改库</caption>
-          <thead><tr><th scope="col">环节</th><th scope="col">Karpathy 的 LLM Wiki</th><th scope="col">Anthropic 的 Knowledge Wiki 教程</th></tr></thead>
-          <tbody>
-            <tr><th scope="row">建库</th><td>保留原始资料。每加入一份，Agent 按项目约定更新 Markdown 页面、链接和索引。</td><td>工作流批量抽取、补缺、回原文核查，写入托管记忆库。有冲突的说法分别保留出处。</td></tr>
-            <tr><th scope="row">答题</th><td>查页、综合并引用。有用的回答可以写成新页，供下次使用。</td><td>每题开一个会话，只读挂载 Wiki，逐项引用依据。回答不会改库。</td></tr>
-            <tr><th scope="row">维护</th><td>让 Agent 定期巡检（lint），找过时说法、矛盾和没有入口的孤页。</td><td>资料变更交给单独的维护流程，适合反复查询、变化较慢的一批文档。</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p><strong>假设退款期从 30 天改成了 14 天。</strong>有人问“8 月底买的也按新规算吗？”如果两份通知都没交代过渡办法，两种 Wiki 都缺依据。等客服找到过渡条款，用 Karpathy 的做法可以当场把条款和答复收进 FAQ。在 Anthropic 的示例里，要由维护流程把新材料编入 Wiki，之后的只读问答才能引用它。</p>
-      <p>在 Claude Code 里就能实践 Karpathy 的方案。<code>CLAUDE.md</code> 可以约定 Wiki 怎么维护，<code>MEMORY.md</code> 则是 auto memory 的开局索引。两份文件的用途不同。<a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f">Karpathy 原始方案 ↗</a> · <a href="https://github.com/anthropics/claude-quickstarts/tree/main/managed-agents/knowledge-wiki">Anthropic 官方教程 ↗</a> · <a href="https://code.claude.com/docs/en/memory">Claude Code 记忆文档 ↗</a></p>
+      <h2 id="wiki-comparison-title">Wiki 和 Agent 记忆有什么关系？</h2>
+      <p>在月见山的例子里，笔记帮下一次会话找回上一次的经验。经验多了，可以用 Wiki 把笔记、证据和相关主题连起来。同样的形式也能用来整理产品手册，让第一次上岗的客服查到退款规则。谁整理资料、谁能改库，详见独立主题 <a href="../llm-wiki/">LLM Wiki 与 Anthropic Knowledge Wiki 对比 →</a></p>
     </section>
 
     <section id="sources" class="sources" aria-labelledby="sources-title">

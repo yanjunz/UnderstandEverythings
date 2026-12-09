@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用同一份退款过渡条款，对照 Karpathy 的 LLM Wiki 和 Anthropic 的 Knowledge Wiki。看谁能写库、回答从哪取证，以及下一次提问何时能用上新资料。">
+  <title>LLM Wiki 与 Anthropic Knowledge Wiki 对比 · 理解万物</title>
+  <link rel="stylesheet" href="../../assets/architecture.css">
+  <link rel="stylesheet" href="../../assets/flow-motion.css">
+  <link rel="stylesheet" href="assets/topic.css">
+  <link rel="stylesheet" href="assets/demo.css">
+  <script defer src="../../assets/perspectives.js"></script>
+  <script defer src="../../assets/flow-motion.js"></script>
+  <script defer src="assets/demo.js"></script>
+  <script defer src="../../assets/pageviews.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#reading">跳到阅读视角</a>
+  <main class="sheet">
+    <header class="masthead">
+      <a href="../../">← 理解万物 · 主题目录</a>
+      <a href="#sources">原始方案与教程</a>
+    </header>
+    <header class="hero">
+      <div>
+        <p class="byline">Karpathy 的 LLM Wiki × Anthropic 的 Knowledge Wiki</p>
+        <h1>谁能把新答案写进 Wiki？</h1>
+        <p class="lead">客服查到了决定旧订单退款期限的补充条款。她现在答得出来，明天接班的人也能查到吗？两套方案都会把资料整理成带出处的页面。差别在于，谁有权把这次发现留给下一个人。</p>
+        <nav class="jump-links" aria-label="主题导览">
+          <a href="#demo">演示一次规则变更 ↓</a>
+          <a href="#architect">看读写架构</a>
+          <a href="#claude-code">Claude Code 在哪一步？</a>
+        </nav>
+      </div>
+      <figure class="routes">
+        <figcaption>同一条新证据，两种交接方式</figcaption>
+        <div class="route"><strong>Karpathy · 按约定回写</strong><span>新资料 → Agent 整理 → 可引用的 Wiki 页面</span></div>
+        <div class="route"><strong>Anthropic 教程 · 建库与答题分工</strong><span>维护流程 → 更新知识库 → 新会话只读查询</span></div>
+      </figure>
+    </header>
+    <nav id="reading" class="perspective" data-perspective-tabs tabindex="-1" aria-label="选择阅读视角">
+      <a id="tab-beginner" href="#beginner">初学者</a>
+      <a id="tab-architect" href="#architect">架构师</a>
+    </nav>
+
+    <section class="view" id="beginner" aria-labelledby="beginner-title">
+      <header class="section-head">
+        <h2 id="beginner-title">像交接一本客服手册</h2>
+        <p>原始公告是凭据，Wiki 是大家一起查的手册，聊天答复是给眼前这位客户的话。把三样东西分开，就能看出一次好回答要经过什么步骤，才会变成团队的知识。</p>
+      </header>
+      <ol class="story">
+        <li><strong>先看旧订单有没有依据。</strong><p>原手册写“30 天内可退”，新公告写“9 月 1 日起改为 14 天”。客户问的是 8 月 31 日的订单。两份文件都没说明判断标准是下单日还是申请日，手册应该把这个问题留出来。</p></li>
+        <li><strong>用 Karpathy 的办法，接班手册可以边用边编。</strong><p>编辑找到补充说明“9 月 1 日前的订单仍按 30 天”。你让 Agent 收录原文、更新退款页面，再让它把这道常见问题和出处写进 FAQ。下位客服能沿 FAQ 找回条款。是否保存这次问答，由你和项目约定决定。<a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f">Karpathy 原文 ↗</a></p></li>
+        <li><strong>用 Anthropic 的教程，编辑和查手册的人分工。</strong><p>回答问题的 Agent 每次只读当前交给它的手册。即使编辑已经收到补充说明，使用旧版的客服仍然缺依据。待维护流程把说明编入知识库，新会话读到更新后的页面，才能引用它回答“30 天”。<a href="https://github.com/anthropics/claude-quickstarts/tree/main/managed-agents/knowledge-wiki">Anthropic 教程 ↗</a></p></li>
+      </ol>
+      <p><a href="#demo">试试只更新其中一边，再问同一笔订单 ↓</a></p>
+    </section>
+
+    <section class="view" id="architect" aria-labelledby="architect-title">
+      <header class="section-head">
+        <h2 id="architect-title">沿写入路径和读取路径看架构</h2>
+        <p>Karpathy 给的是一套由项目定义的知识库维护方法，可以交给 Claude Code 等工具执行。Anthropic 给的是运行在 Claude Managed Agents 上的具体教程。两者都使用 Markdown，问答端的写权限由各自的工作流决定。</p>
+      </header>
+      <figure class="arch-overview" id="architecture">
+        <figcaption>Karpathy · 从补充条款生成可以复用的 FAQ</figcaption>
+        <ol class="arch-flow" role="list">
+          <li><strong>原始资料</strong><span>保留新公告与补充条款原文，供核对。</span></li>
+          <li><strong>维护 Agent</strong><span>按项目规则摄入资料，更新受影响的条目和索引。</span></li>
+          <li><strong>问答与回写</strong><span>查页、引用条款。按约定把高价值回答写回 FAQ。</span></li>
+        </ol>
+      </figure>
+      <figure class="arch-overview">
+        <figcaption>Anthropic 教程 · 写入在建库阶段完成，答题会话只读</figcaption>
+        <ol class="arch-flow" role="list">
+          <li><strong>建库工作流</strong><span>分批抽取事实、处理缺口，回到原文核查。</span></li>
+          <li><strong>托管记忆库</strong><span>整理带出处的 Markdown 页面，保留冲突和被取代的数值。</span></li>
+          <li><strong>每题一个会话</strong><span>只读挂载知识库，逐项引用。新增材料要经维护端写入。</span></li>
+        </ol>
+      </figure>
+
+      <div class="table-wrap" id="comparison">
+        <table class="arch-table">
+          <caption>做选型时值得问的三个问题</caption>
+          <thead><tr><th scope="col">问题</th><th scope="col">Karpathy 的 LLM Wiki</th><th scope="col">Anthropic 的 Knowledge Wiki 教程</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">谁定规则？</th><td>项目用规则文件约定来源、页面结构、引用和操作方式，可随使用经验调整。</td><td>教程把抽取、补缺、核查和整理分配给工作流，再把产物交给问答会话。</td></tr>
+            <tr><th scope="row">谁能改库？</th><td>获准的 Agent 可以在摄入资料时编辑，也可以按要求把答案收为新页。</td><td>建库端写入。单次查询只读，能回答的问题受已挂载内容限制。</td></tr>
+            <tr><th scope="row">维护花在哪？</th><td>持续更新相互链接的条目，定期巡检（lint）找出矛盾、过时结论和孤页。</td><td>先付出整理和核验成本，再让多个查询复用。适合变化较慢、反复被问的材料。</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="cases">
+        <section><h3>有出处，为什么仍然不能答？</h3><p>“14 天”有出处，只能证明新规则的期限。要回答旧订单，还得有一句说明它适用哪些订单。引用应当支撑具体结论，不能用另一个已知事实填补缺口。</p></section>
+        <section><h3>编辑已经收到，为什么客服还看不到？</h3><p>可以依次查三处。编辑有没有收录原文？政策页面是否已经更新？这次问答读到了哪个版本？重新发问只能解决最后一步，前提是新内容已经可读。</p></section>
+      </div>
+      <details class="arch-detail" id="claude-code">
+        <summary>Claude Code 最近提的 Wiki，跟 LLM Wiki 到底有什么区别？</summary>
+        <p>这里的“最近提的 Wiki”指 Anthropic 研究文章末尾链接的 Knowledge Wiki 教程。文章讲 Wiki 这种形式时直接引用了 Karpathy。用 Claude Code 实践 Karpathy 的方案时，可以在 <code>CLAUDE.md</code> 写下编辑约定。另一边，Claude Code 可以协助配置教程，实际运行建库流程、提供记忆库和问答会话的是 Claude Managed Agents。<a href="https://www.anthropic.com/research/components-of-agent-memory">研究文章 ↗</a> · <a href="https://github.com/anthropics/claude-quickstarts/blob/4a4224bdf0e9cfb3332167b69c90457403813625/managed-agents/knowledge-wiki/README.md">教程的运行方式 ↗</a></p>
+      </details>
+      <details class="arch-detail" id="memory">
+        <summary>知识库和 Agent Memory，什么时候会重叠？</summary>
+        <p>如果 Wiki 收录的是助手过去办事的经验，它就能帮助下一会话接续工作。如果收录的是产品手册，第一次上岗的助手也能查询。<code>CLAUDE.md</code> 可以规定怎样编 Wiki，Claude Code 的 <code>MEMORY.md</code> 则用于索引项目记忆。<a href="../agent-memory/">Agent 记忆的组成 →</a> · <a href="https://code.claude.com/docs/en/memory">Claude Code 记忆文档 ↗</a></p>
+      </details>
+    </section>
+
+    <section id="demo" class="lw-demo-section" aria-labelledby="lw-demo-heading">
+      <div class="frame">
+        <h2 id="lw-demo-heading">同一份补充说明，哪一次问答才看得到？</h2>
+        <p class="lw-demo-lead">“8 月 31 日下的订单，退款期有几天？”两边从相同的资料开始。收到补充条款后，试试只更新一边，再让下一位客服回答。</p>
+        <div id="lw-demo" class="lw-demo" hidden>
+          <dl class="lw-demo-evidence" aria-label="两种做法使用相同的资料">
+            <div><dt>旧手册</dt><dd>原退款期 30 天</dd></div>
+            <div><dt>新公告</dt><dd>9 月 1 日起退款期 14 天</dd></div>
+            <div>
+              <dt>补充说明</dt>
+              <dd id="lw-demo-source-update"></dd>
+            </div>
+          </dl>
+          <ol class="lw-demo-stages" role="list" aria-label="对照时间线">
+            <li>首次提问</li><li>编辑补充</li><li>选择更新</li><li>再问一次</li><li>下次会话</li>
+          </ol>
+
+          <div class="lw-demo-step">
+            <h3 id="lw-demo-title" tabindex="-1"></h3>
+            <p id="lw-demo-explanation"></p>
+          </div>
+          <div class="lw-demo-lanes">
+            <article class="lw-demo-lane" data-wiki-path="karpathy" aria-labelledby="lw-local-title">
+              <h4 id="lw-local-title">Karpathy · LLM Wiki</h4>
+              <div class="motion-board">
+                <div class="motion-lane is-direct">
+                  <div class="motion-node" data-flow-node="source"><strong data-actor-source></strong></div>
+                  <div class="motion-edge" data-flow-link="transfer" aria-hidden="true"><span class="motion-packet"></span></div>
+                  <div class="motion-node" data-flow-node="target"><strong data-actor-target></strong></div>
+                </div>
+                <p class="motion-caption" data-payload></p>
+              </div>
+              <div class="lw-demo-lane-body">
+                <p data-knowledge></p>
+                <p class="lw-demo-answer" data-answer role="status"></p>
+                <label class="lw-demo-option" id="lw-demo-ingest-choice" hidden>
+                  <input id="lw-demo-ingest" type="checkbox"> 摄入补充说明
+                </label>
+                <label class="lw-demo-option" id="lw-demo-faq-choice" hidden>
+                  <input id="lw-demo-faq" type="checkbox"> 把带引用的答复写回 FAQ
+                </label>
+              </div>
+            </article>
+
+            <article class="lw-demo-lane" data-wiki-path="managed" aria-labelledby="lw-managed-title">
+              <h4 id="lw-managed-title">Anthropic · Knowledge Wiki 教程</h4>
+              <div class="motion-board">
+                <div class="motion-lane is-direct">
+                  <div class="motion-node" data-flow-node="source"><strong data-actor-source></strong></div>
+                  <div class="motion-edge" data-flow-link="transfer" aria-hidden="true"><span class="motion-packet"></span></div>
+                  <div class="motion-node" data-flow-node="target"><strong data-actor-target></strong></div>
+                </div>
+                <p class="motion-caption" data-payload></p>
+              </div>
+              <div class="lw-demo-lane-body">
+                <p data-knowledge></p>
+                <p class="lw-demo-answer" data-answer role="status"></p>
+                <label class="lw-demo-option" id="lw-demo-publish-choice" hidden>
+                  <input id="lw-demo-publish" type="checkbox"> 维护者编入补充并发布新版
+                </label>
+              </div>
+            </article>
+          </div>
+          <div class="lw-demo-footer">
+            <span id="lw-demo-count" aria-live="polite"></span>
+            <div class="lw-demo-actions">
+              <button type="button" id="lw-demo-replay">重播本帧</button>
+              <button type="button" id="lw-demo-reset">从头开始</button>
+              <button type="button" id="lw-demo-previous">上一步</button>
+              <button type="button" id="lw-demo-next">下一步</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="lw-demo-fallback" class="lw-demo-fallback">
+          <p>旧手册说退款期 30 天，新公告从 9 月 1 日起改为 14 天。问 8 月 31 日订单适用哪一期时，两份资料都缺过渡依据，先保留不确定。编辑后来提供补充说明，明确 9 月 1 日前的订单仍按 30 天。</p>
+          <ul>
+            <li><strong>Karpathy 的做法</strong> 读写 Agent 按项目规则摄入补充内容。下次查询可以引用它，用户还可选择把这次答复和引用写成 FAQ。</li>
+            <li><strong>Anthropic 的教程</strong> 问答会话只读挂载 Wiki。维护者另行用包含补充说明的资料构建新版，后续问答会话挂载该新版后才可引用。</li>
+          </ul>
+        </div>
+        <p class="lw-demo-note">本例的问答都从编好的页面取证，便于观察更新结果。Karpathy 的方案也允许项目约定何时回查原文。演示中的退款条款为虚构，托管库新版由维护者另行构建并交给新会话。</p>
+      </div>
+    </section>
+
+    <section class="sources" id="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">原始方案与示例边界</h2>
+      <ul>
+        <li>Karpathy 描述了摄入资料（ingest）、提问（query）和巡检（lint）三种操作。目录、审批方式以及哪些回答值得保存，可以由项目自行约定。<a href="https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f">LLM Wiki 原文 ↗</a></li>
+        <li>Anthropic 教程用一批并购文件演示建库与只读问答。本页以 2026 年 11 月 6 日的动态工作流版本为依据。退款日期、补充条款和发布新版的动作均为教学设定。<a href="https://github.com/anthropics/claude-quickstarts/tree/4a4224bdf0e9cfb3332167b69c90457403813625/managed-agents/knowledge-wiki">对应版本的 Knowledge Wiki 教程 ↗</a></li>
+      </ul>
+    </section>
+    <footer class="site-footer">
+      <a href="../../">← 返回主题目录</a>
+      <p data-pageviews="page">本页浏览量（PV） <span data-pv-value aria-live="polite">—</span></p>
+    </footer>
+  </main>
+</body>
+</html>

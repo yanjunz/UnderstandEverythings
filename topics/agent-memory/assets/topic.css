@@ -189,7 +189,6 @@ sup { margin-inline-start: .2em; font: 650 .72rem/0 var(--mono); }
 
 .sources { padding-block-start: 1.08rem; border-block-start: 1px solid var(--line); }
 .sources > p { max-width: 55rem; margin-top: .8rem; }
-#wiki-comparison th[scope="row"] { white-space: nowrap; }
 .sources :is(ul, ol) { max-width: 55rem; margin-block: .72rem 0; padding-inline-start: 1.45rem; }
 .sources li + li { margin-top: .52rem; }
 .sources li:target { background: var(--accent-pale); }

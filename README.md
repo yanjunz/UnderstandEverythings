@@ -4,6 +4,7 @@
 
 当前主题
 
+- [LLM Wiki 与 Anthropic Knowledge Wiki 对比](topics/llm-wiki/index.html)用退款规则变更说明两种方案怎样整理原始资料、引用依据，以及谁能把新发现写回知识库。
 - [Agent 记忆的组成](topics/agent-memory/index.html)从月见山的一条错误笔记入手，解读 Anthropic 的四层记忆结构，以及离线整理怎样影响下一次行动。
 - [常驻 Agent 原理](topics/always-on-agents/index.html)解读 Anthropic 的《Building always-on agents》，用校刊送印演示事件唤醒、跨次运行的记忆和延迟审批。
 - [主动式 AI 原理](topics/proactive-ai/index.html)用一次会议撞期，解释助手如何发现需求、选择介入时机，并在授权范围内行动。
