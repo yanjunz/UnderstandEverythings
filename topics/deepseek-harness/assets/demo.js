@@ -46,6 +46,7 @@ function createTrace(scenario, weatherEnabled) {
   const trace = [{
     title: "组装模型上下文",
     owner: "Harness",
+    evidence: weatherEnabled ? "可用工具：get_weather(city)" : "当前可用工具：无",
     description: weatherEnabled
       ? "运行时将系统提示、用户消息和可用工具定义送给模型。这里的工具定义说明了天气工具的用途及必填参数。"
       : "运行时仍发送原问题。天气插件已卸载，当前 Agent 没有可用的天气工具声明。",
@@ -80,11 +81,15 @@ function createTrace(scenario, weatherEnabled) {
       const outcome = result.error ? "超时" : `${result.condition}、${result.temperature_c}°C`;
       return `${toolCalls[index].id} ${city}${outcome}`;
     });
+    const queries = toolCalls.map(call => `get_weather(${call.arguments.city})`).join("、");
+    const callIds = toolCalls.map(call => call.id).join("、");
+    const outcomes = resultLabels.join(" / ");
 
     trace.push(
       {
         title: "提出工具调用",
         owner: "DeepSeek 模型",
+        evidence: queries,
         description: "模型在助手消息中提出工具名和参数。一条回复可以提出多笔调用，运行时为每笔保留对应的调用标识。",
         motion: { nodes: ["model", "harness"], link: "model", direction: "backward" },
         caption: "模型 → Harness · 返回工具名、参数和调用编号",
@@ -94,6 +99,7 @@ function createTrace(scenario, weatherEnabled) {
       {
         title: "写入工具调用事件",
         owner: "Harness · 工具执行器",
+        evidence: `tool/call · ${callIds}`,
         description: "Harness 把助手消息中的调用交给工具执行器。执行器在分派前将调用记录为会话事件，后续用同一个编号关联结果。",
         motion: { nodes: ["harness", "session"], link: "session" },
         caption: "Harness → 会话日志 · 为每笔调用追加 tool/call",
@@ -103,6 +109,7 @@ function createTrace(scenario, weatherEnabled) {
       {
         title: "把查询交给工具",
         owner: "Harness",
+        evidence: `开始执行 ${queries}`,
         description: "Harness 按当前作用域检查可用工具和参数，将模型请求分派给天气工具。",
         motion: { nodes: ["harness", "tool"], link: "tool", direction: "backward" },
         caption: "Harness → 工具 · 运行 get_weather",
@@ -112,15 +119,17 @@ function createTrace(scenario, weatherEnabled) {
       {
         title: "执行天气工具",
         owner: "Harness · 工具插件",
+        evidence: outcomes,
         description: "天气工具把查询结果交还给 Harness。查到的天气和超时信息都按各自的编号返回。",
         motion: { nodes: ["tool", "harness"], link: "tool" },
-        caption: `工具 → Harness · ${resultLabels.join(" / ")}`,
+        caption: "工具 → Harness · 返回查询结果与调用编号",
         label: "工具返回结果",
         payload: { results },
       },
       {
         title: "写入会话日志",
         owner: "Harness · 会话日志",
+        evidence: `tool/result · ${outcomes}`,
         description: "Harness 追加工具结果事件。日志保留结果对应哪次调用，后续组装模型消息时会用到这个关系。",
         motion: { nodes: ["harness", "session"], link: "session" },
         caption: "Harness → 会话日志 · 追加 tool/result",
@@ -130,6 +139,7 @@ function createTrace(scenario, weatherEnabled) {
       {
         title: "回填结果并继续",
         owner: "Harness · 会话日志",
+        evidence: `第二次模型请求带上 ${outcomes}`,
         description: "运行时追加记录，从日志生成下一次请求的消息历史。工具结果通过调用标识与原请求对应。",
         motion: { nodes: ["session", "harness", "model"], link: "model" },
         caption: "Harness → 模型 · 第二次请求带上从日志重建的消息历史",
@@ -141,9 +151,11 @@ function createTrace(scenario, weatherEnabled) {
     );
   }
 
+  const answer = weatherUnavailable ? "当前没有可用的天气查询工具，我暂时无法确认实时天气。" : scenario.answer;
   trace.push({
     title: "给出最终答复",
     owner: "模型生成回复，Harness 结束回合",
+    evidence: answer,
     description: weatherUnavailable
       ? "本例没有其他天气工具。模型在第一次请求后说明无法确认实时天气，这一回合没有工具调用或结果需要回填。"
       : scenario.description,
@@ -152,7 +164,7 @@ function createTrace(scenario, weatherEnabled) {
     label: "会话事件 · assistant/message → turn/end",
     payload: {
       role: "assistant",
-      content: weatherUnavailable ? "当前没有可用的天气查询工具，我暂时无法确认实时天气。" : scenario.answer,
+      content: answer,
     },
   });
 
@@ -168,9 +180,11 @@ const question = document.getElementById("question");
 const stageTitle = document.getElementById("stage-title");
 const stageOwner = document.getElementById("stage-owner");
 const stageDescription = document.getElementById("stage-description");
+const stageEvidence = document.getElementById("step-evidence");
 const payloadTitle = document.getElementById("payload-title");
 const payload = document.getElementById("payload");
-const progress = document.getElementById("step-progress");
+const stepCount = document.getElementById("step-count");
+const stepAnnouncement = document.getElementById("step-announcement");
 const motionBoard = document.getElementById("harness-motion");
 const motionCaption = document.getElementById("motion-caption");
 const weatherPluginStatus = document.getElementById("weather-plugin-status");
@@ -209,11 +223,13 @@ function showStep(index) {
   stageTitle.textContent = step.title;
   stageOwner.textContent = step.owner;
   stageDescription.textContent = step.description;
+  stageEvidence.textContent = step.evidence;
   payloadTitle.textContent = step.label;
   payload.textContent = formatPayload(step.payload);
   showFlowMotion(motionBoard, step.motion);
   motionCaption.textContent = step.caption;
-  progress.textContent = `第 ${index + 1} 步 / 共 ${trace.length} 步 · ${step.title}`;
+  stepCount.textContent = `第 ${index + 1} 步 / 共 ${trace.length} 步`;
+  stepAnnouncement.textContent = ` · ${step.title}`;
   previous.disabled = index === 0;
   next.textContent = isLast ? "从头演示" : "下一步";
 }
@@ -227,7 +243,7 @@ function loadScenario() {
   weatherPluginStatus.textContent = weatherEnabled
     ? "天气插件已挂载，模型可请求查天气"
     : "天气插件已卸载，模型请求不带天气工具声明";
-  weatherToolState.textContent = weatherEnabled ? "执行查询" : "未挂载";
+  weatherToolState.textContent = weatherEnabled ? "查询函数" : "未挂载";
   motionBoard.toggleAttribute("data-weather-unavailable", !weatherEnabled);
   stepButtons = [];
 
