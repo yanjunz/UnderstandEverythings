@@ -2,7 +2,7 @@
 <html lang="zh-CN" data-register="blueprint">
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>卸载天气插件，下一次模型调用少了什么？</title>
+  <title>当前工具列表和历史增量，到底差在哪？ · DeepSeek Harness</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Cpath d='M18 40V24l14-8 14 8v16l-14 8-14-8Z' fill='none' stroke='%23fbbf24' stroke-width='4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='32' r='5' fill='%2338bdf8'/%3E%3C/svg%3E">
   <meta charset="utf-8">
 <style data-ve-kit>
@@ -351,128 +351,117 @@ summary { cursor: pointer; font: 500 var(--t-label) var(--font-mono); margin-bot
       --font-body: "Noto Sans CJK SC", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
       --font-mono: "SFMono-Regular", Consolas, "Liberation Mono", "Noto Sans CJK SC", monospace;
     }
-    main { max-width: 59rem; gap: var(--s-6); padding-block: var(--s-6) var(--s-8); }
-    header { gap: var(--s-3); }
-    h1 { max-width: none; font-size: clamp(1.55rem, 4.3vw, 2.75rem); line-height: 1.28; text-box: normal; }
-    .lead { max-width: 58ch; font-size: 1rem; }
-    .lead code { color: var(--text); }
-    .mode { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2) var(--s-4); min-width: 0; padding: 0; border: 0; margin-bottom: var(--s-3); }
-    .mode legend { padding: 0; margin-bottom: var(--s-1); font-size: .86rem; font-weight: 600; }
-    .mode label { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; cursor: pointer; }
-    .mode input { accent-color: var(--accent); }
-    .comparison:has(#by-current:checked) .mode-history,
-    .comparison:has(#by-history:checked) .mode-current { display: none; }
-    .trace {
-      display: grid;
-      grid-template-columns: minmax(6rem, .5fr) repeat(2, minmax(0, 1fr));
-      gap: var(--s-2) var(--s-3);
-      align-items: stretch;
-    }
-    .lane { padding: var(--s-2) var(--s-3); border-bottom: 2px solid var(--border-bright); }
-    .lane small { display: block; color: var(--text-dim); font-size: .76rem; font-weight: 500; }
-    .stage { align-self: center; color: var(--text-dim); font-size: .86rem; font-weight: 600; }
-    .cell { padding: var(--s-3); min-width: 0; background: var(--surface); border: 1px solid var(--border-bright); border-radius: var(--r-1); font-size: .9rem; overflow-wrap: anywhere; }
-    .cell strong { display: block; }
-    .cell span { display: block; margin-top: var(--s-1); color: var(--text-dim); }
-    .edge { display: flex; gap: var(--s-2); align-items: center; color: var(--text-dim); font-size: .76rem; padding-inline: var(--s-3); }
-    .edge::before { content: "↓"; color: var(--accent); font-size: 1rem; }
-    .result { border-width: 2px; }
-    .add { border-color: var(--accent); }
-    .remove { border-style: dashed; }
-    .cell.now:not(.result) { outline: 2px solid var(--accent); outline-offset: -2px; }
-    .ve-steps:not(:has([data-s].on)) [data-s] { opacity: 1; }
-    .ve-steps:not(:has([data-s].on)) .ve-player { display: none; }
-    .ve-steps:has([data-s].on) .trace [data-s]:not(.on) { visibility: hidden; }
-    .ve-player { grid-template-columns: auto minmax(0, 1fr) auto; }
-    .ve-player button { min-height: 44px; }
-    .ve-player button:disabled { opacity: .55; cursor: default; }
-    .ve-cap { min-height: 2.8em; }
-    figcaption { font-size: .88rem; }
-    details { padding-top: var(--s-4); border-top: 1px solid var(--border); }
-    summary { font: inherit; font-weight: 600; }
+    main { max-width: 55rem; gap: var(--s-5); padding-block: var(--s-6); }
+    header { gap: var(--s-2); }
+    h1 { max-width: none; font-size: clamp(1.55rem, 4.2vw, 2.6rem); line-height: 1.25; text-box: normal; }
+    .lead { max-width: 62ch; font-size: 1rem; }
+    .comparison { min-width: 0; }
+    .moments { display: flex; flex-wrap: wrap; gap: .25rem; padding: 0; margin-bottom: var(--s-3); border: 0; }
+    .moments legend { padding: 0; font-size: .85rem; color: var(--text-dim); }
+    .moments label { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; padding: .3rem .65rem; border-radius: var(--r-1); cursor: pointer; }
+    .moments label:has(:checked) { background: var(--text); color: var(--bg); }
+    .moments input { accent-color: var(--accent); }
+    .comparison:has(#before:checked) :is(.at-removal, .after),
+    .comparison:has(#removed:checked) :is(.before, .after),
+    .comparison:has(#after:checked) :is(.before, .at-removal),
+    .comparison:has(#after:checked) .last-request { display: none; }
+    .requests { width: 100%; table-layout: fixed; border-collapse: collapse; background: var(--surface); }
+    .requests caption { padding-bottom: .55rem; text-align: left; font-weight: 650; }
+    .requests col:first-child { width: 21%; }
+    .requests th, .requests td { padding: .7rem .85rem; vertical-align: top; text-align: left; border: 1px solid var(--border); }
+    .requests thead th { background: var(--bg); }
+    .requests thead small { display: block; font-weight: 400; color: var(--text-dim); }
+    .requests tbody th { font-weight: 500; }
+    .requests tbody th code { display: block; color: var(--text-dim); font-size: .85em; }
+    .requests td strong { display: block; }
+    .requests td code { font-size: .88em; }
+    .requests .changed { color: var(--accent); }
+    .local { padding: .65rem .85rem; border-inline-start: 3px solid var(--info); background: var(--surface); margin-top: .6rem; }
+    .local strong { margin-right: .4rem; }
+    details { min-width: 0; border-top: 1px solid var(--border); padding-top: var(--s-3); }
+    summary { width: fit-content; font: inherit; font-weight: 600; cursor: pointer; }
+    details p { margin-top: var(--s-2); }
+    .example { overflow-wrap: anywhere; white-space: pre-wrap; background: var(--surface); border: 1px solid var(--border); padding: var(--s-3); margin-block: var(--s-2); font-size: .85rem; }
     footer { display: grid; gap: var(--s-3); font-size: .87rem; }
     footer pre { white-space: pre-wrap; overflow-wrap: anywhere; }
     @media (max-width: 38rem) {
-      main { padding: var(--s-5) var(--s-3); }
-      .trace { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-1) var(--s-2); }
-      .trace > :empty { display: none; }
-      .stage { grid-column: 1 / -1; margin-top: var(--s-1); }
-      .lane, .cell, .edge { padding-inline: var(--s-2); }
-      .edge { font-size: .72rem; }
-      .ve-cap { min-height: 4.2em; }
+      main { gap: var(--s-4); padding: var(--s-4) var(--s-3); }
+      .moments { gap: 0; }
+      .moments label { font-size: .86rem; padding-inline: .35rem; }
+      .requests { font-size: .88rem; }
+      .requests col:first-child { width: 23%; }
+      .requests th, .requests td { padding: .45rem .3rem; overflow-wrap: anywhere; }
+      .requests thead small { font-size: .78rem; }
+      .local { font-size: .9rem; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .ve-steps [data-s] { transition: none; }
+    @media (prefers-reduced-motion: no-preference) {
+      .requests td .after, .local p { animation: appear .22s ease-out; }
+      @keyframes appear { from { opacity: .4; } to { opacity: 1; } }
     }
   </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <marker id="ve-ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker>
-    <linearGradient id="ve-node" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--node-top)"/><stop offset="1" style="stop-color:var(--surface)"/></linearGradient>
-    <pattern id="ve-w-on" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1" y="1" width="8" height="8" rx="1.5" style="fill:var(--accent)"/></pattern>
-    <pattern id="ve-w-off" width="10" height="10" patternUnits="userSpaceOnUse"><rect x="1.5" y="1.5" width="7" height="7" rx="1.5" style="fill:none;stroke:var(--text-dim)"/></pattern>
-  </defs>
-</svg>
 <main>
   <header>
-    <p class="eyebrow">DeepSeek Harness · 插件生命周期</p>
-    <h1>卸载天气插件，下一次模型调用少了什么？</h1>
-    <p class="lead">同一客服会话里，天气插件已挂载并宣告 <code>get_weather</code>，上一次查到 <strong>22°C</strong>。旧结果在两条轨迹的历史里都保留。现在客户再查一次。</p>
+    <p class="eyebrow">DeepSeek Harness · 天气插件</p>
+    <h1>当前工具列表和历史增量，到底差在哪？</h1>
+    <p class="lead">上次查北京天气，唯一的工具 <code>get_weather</code> 返回了 22°C。卸载插件后再查一次，两种方式怎样告诉模型“天气工具已停用”？</p>
   </header>
 
-  <div class="comparison">
-  <fieldset class="mode">
-    <legend>查看适配器怎样编码这次请求</legend>
-    <label><input id="by-current" type="radio" name="request-mode" value="current" checked>当前工具列表</label>
-    <label><input id="by-history" type="radio" name="request-mode" value="history">历史增量</label>
-  </fieldset>
-  <figure class="ve-steps" aria-labelledby="comparison-caption">
-    <div class="trace">
-      <span></span>
-      <h2 class="lane">保持挂载 <small>天气插件继续提供工具</small></h2>
-      <h2 class="lane">卸载插件 <small>回收天气工具注册</small></h2>
-
-      <p class="stage">同一个用户问题</p>
-      <div class="cell" data-s="1"><strong>再查一下北京的天气。</strong></div>
-      <div class="cell" data-s="1"><strong>再查一下北京的天气。</strong></div>
-
-      <span></span>
-      <div class="edge" data-s="2">步骤开始，读取注册</div>
-      <div class="edge" data-s="2">先注销，后读取注册</div>
-
-      <p class="stage">本步可调用工具快照</p>
-      <div class="cell" data-s="2"><strong>有 <code>get_weather</code></strong><span>保留声明和调用入口</span></div>
-      <div class="cell" data-s="2"><strong>无 <code>get_weather</code></strong><span>本步已不可调用</span></div>
-
-      <span></span>
-      <div class="edge" data-s="3"><span class="mode-current">按当前工具集组装</span><span class="mode-history">按已宣告的工具组装</span></div>
-      <div class="edge" data-s="3"><span class="mode-current">按当前工具集组装</span><span class="mode-history">为旧声明附上移除通知</span></div>
-
-      <p class="stage">下一次请求</p>
-      <div class="cell result add" data-s="3">
-        <div class="mode-current"><strong><code>tools</code> 含天气工具</strong><span>模型可以选择发起调用</span></div>
-        <div class="mode-history"><strong><code>tools</code> 保留原声明</strong><span>本步仍可调用天气工具</span></div>
-      </div>
-      <div class="cell result remove" data-s="3">
-        <div class="mode-current"><strong><code>tools</code> 少了天气工具</strong><span>只装了天气工具时，整个字段可省略</span></div>
-        <div class="mode-history"><strong><code>tools</code> 保留旧声明</strong><span>消息追加 <code>tool-removal</code>，本地不可调用</span></div>
-      </div>
+  <section class="comparison" aria-label="同一段会话，两种请求格式">
+    <fieldset class="moments">
+      <legend>查看会话中的时刻</legend>
+      <label><input type="radio" name="moment" id="before">上次查询</label>
+      <label><input type="radio" name="moment" id="removed">刚刚卸载</label>
+      <label><input type="radio" name="moment" id="after" checked>再次查询</label>
+    </fieldset>
+    <table class="requests" id="request-fields">
+      <caption>
+        <span class="before">首次请求 · 两边都声明天气工具</span>
+        <span class="at-removal">仍是上次的请求 · 新请求尚未发出</span>
+        <span class="after">卸载后的下一次请求 · 对照这两个字段</span>
+      </caption>
+      <colgroup><col><col><col></colgroup>
+      <thead>
+        <tr>
+          <th scope="col">请求字段</th>
+          <th scope="col" id="by-current">当前工具列表<small>重列可用工具</small></th>
+          <th scope="col" id="by-history">历史增量<small>保留声明，另记变更</small></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">工具声明<code>tools</code></th>
+          <td><span class="last-request"><code>get_weather</code></span><span class="after"><strong class="changed">省略字段</strong>可用工具已清空</span></td>
+          <td><span class="last-request"><code>get_weather</code></span><span class="after"><strong>保留旧声明</strong><code>get_weather</code></span></td>
+        </tr>
+        <tr>
+          <th scope="row">消息记录<code>messages</code></th>
+          <td>无工具移除通知</td>
+          <td><span class="last-request">无工具移除通知</span><span class="after"><strong class="changed">新增移除通知</strong><code>tool-removal</code><br><code>get_weather</code></span></td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="local" aria-live="polite">
+      <p class="before"><strong>本地可以查天气。</strong>两边读到同一份工具声明，Harness 执行了查询，把 22°C 写入对话。</p>
+      <p class="at-removal"><strong>本地已不能查天气。</strong>卸载先撤销注册。两边上次发给模型的请求都保持原样。</p>
+      <p class="after"><strong>两边都不能再查天气。</strong>左边用新清单告知模型，右边用消息撤回旧声明。上次查到的 22°C 仍在对话里。</p>
     </div>
-    <div class="ve-player" role="group" aria-label="同步查看两条轨迹">
-      <ol class="ve-cap" aria-live="polite">
-        <li data-n="1 / 3">两条轨迹使用同一个用户问题。</li>
-        <li data-n="2 / 3">注销先从本地注册表移除天气工具。新步骤读取注册表时，这次快照才少了天气工具。</li>
-        <li data-n="3 / 3"><span class="mode-current">当前列表将差异编码进下一次请求的 <code>tools</code>。</span><span class="mode-history">历史增量把移除通知写进消息。旧工具声明仍可出现在这一请求的 <code>tools</code>。</span></li>
-      </ol>
-      <button type="button" data-go="-1">上一步</button>
-      <input type="range" min="0" max="2" value="2" aria-label="比较步骤">
-      <button type="button" data-go="1">下一步</button>
-    </div>
-    <figcaption id="comparison-caption">两种编码下，卸载后本地均不可调用天气工具。本图模拟下一次请求组装。</figcaption>
-  </figure>
-  </div>
+  </section>
+
+  <details id="request-example">
+    <summary>展开看历史增量里的移除消息</summary>
+    <p>表格展示同一会话内 DSH 交给适配器的字段，仅列影响判断的部分。左列对应未声明 <code>toolUpdate</code> 的路由。右列采用 <code>in-history</code>，有完整的工具变更历史。两边都保留普通对话消息。</p>
+    <p>如果还装着时钟工具，左列的 <code>tools</code> 就只列时钟。右列仍列天气和时钟，移除通知只点名天气工具。</p>
+    <p>右列的 <code>tools</code> 仍含天气工具的名称、说明与参数。DSH 在 <code>messages</code> 里保留了这条变更，<code>toolName</code> 指向要停用的工具。</p>
+    <pre class="example" aria-label="历史增量的消息摘录">{
+  "role": "developer",
+  "content": [
+    { "type": "tool-removal", "toolName": "get_weather" }
+  ]
+}</pre>
+    <p>上面是 DSH 的逻辑消息摘录。DeepSeek Messages 适配器将它编码为 <code>system</code> 消息中的 <code>tool_removal</code> 块。<a href="https://github.com/deepseek-ai/DeepSeek-Harness/blob/841f76d3c51966375ebed9b25512ebce4ac02079/packages/llm/llm-deepseek/tests/serialize.spec.ts#L128-L145">查看序列化测试</a></p>
+  </details>
 
   <details>
     <summary>已发请求和当前步骤的重试怎么办？</summary>
@@ -509,35 +498,5 @@ SOFTWARE.</pre>
     </details>
   </footer>
 </main>
-<script data-ve-kit>
-// Published from the Visual Explainer kit with the figure player only.
-for (const root of document.querySelectorAll('.ve-steps')) {
-  const parts = root.querySelectorAll('[data-s]');
-  const captions = root.querySelectorAll('.ve-cap li');
-  const range = root.querySelector('input[type="range"]');
-  const previous = root.querySelector('[data-go="-1"]');
-  const next = root.querySelector('[data-go="1"]');
-  const last = captions.length - 1;
-
-  function show(step) {
-    range.value = step;
-    range.setAttribute('aria-valuetext', `第 ${step + 1} 步，共 ${captions.length} 步`);
-    for (const part of parts) {
-      const stage = Number(part.dataset.s);
-      part.classList.toggle('on', stage <= step + 1);
-      part.classList.toggle('now', stage === step + 1);
-    }
-    captions.forEach((caption, index) => { caption.hidden = index !== step; });
-    previous.disabled = step === 0;
-    next.textContent = step === last ? '从头看' : '下一步';
-  }
-
-  previous.addEventListener('click', () => show(range.valueAsNumber - 1));
-  next.addEventListener('click', () => show(range.valueAsNumber === last ? 0 : range.valueAsNumber + 1));
-  range.addEventListener('input', () => show(range.valueAsNumber));
-  window.addEventListener('beforeprint', () => show(last));
-  show(last);
-}
-</script>
 </body>
 </html>
